@@ -6,13 +6,35 @@ import { University } from "./models/University.js";
 import { Program } from "./models/Program.js";
 import { Course } from "./models/Course.js";
 import { Resource } from "./models/Resource.js";
+import { User } from "./models/User.js";
 
-const uri = process.env.MONGODB_URI || "mongodb://localhost:27017/notegenie";
+const uri = process.env.MONGODB_URI || "mongodb+srv://mohdzaid620268_db_user:twXjEqlMKUhdL3L4@notegenie.jb2sx7i.mongodb.net/notegenie?retryWrites=true&w=majority&appName=NoteGenie";
 
 async function seed() {
   try {
     await mongoose.connect(uri);
     console.log("✅ Connected to MongoDB");
+
+    // ── 0. Users & Admins ────────────────────────────────────────────────
+    const adminPasswordHash = await User.hashPassword("Admin@123");
+    const userPasswordHash = await User.hashPassword("User@123");
+
+    await User.findOneAndUpdate(
+      { email: "admin@notegenie.com" },
+      { name: "NoteGenie Admin", email: "admin@notegenie.com", passwordHash: adminPasswordHash, role: "admin", emailVerified: true, onboardingComplete: true, plan: "pro" },
+      { upsert: true, new: true, setDefaultsOnInsert: true }
+    );
+    await User.findOneAndUpdate(
+      { email: "zaidm1323@gmail.com" },
+      { name: "Mohd Zaid", email: "zaidm1323@gmail.com", passwordHash: adminPasswordHash, role: "admin", emailVerified: true, onboardingComplete: true, plan: "pro" },
+      { upsert: true, new: true, setDefaultsOnInsert: true }
+    );
+    await User.findOneAndUpdate(
+      { email: "user@notegenie.com" },
+      { name: "Demo Student", email: "user@notegenie.com", passwordHash: userPasswordHash, role: "user", emailVerified: true, onboardingComplete: true, plan: "free" },
+      { upsert: true, new: true, setDefaultsOnInsert: true }
+    );
+    console.log("  Users: Admins (admin@notegenie.com, zaidm1323@gmail.com) and User (user@notegenie.com) ready!");
 
     // ── 1. Universities ─────────────────────────────────────────────────
     const ignouData = { name: "Indira Gandhi National Open University (IGNOU)", slug: "ignou", shortName: "IGNOU", description: "India's largest open university", order: 1, isActive: true };
