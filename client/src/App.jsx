@@ -193,13 +193,6 @@ export default function App() {
   return (
     <Suspense fallback={<PageLoader />}>
       <Routes>
-      <Route path="/pricing" element={<Pricing />} />
-      <Route path="/checkout" element={<ProtectedCheckout><Checkout /></ProtectedCheckout>} />
-      <Route path="/terms" element={<Terms />} />
-      <Route path="/privacy" element={<Privacy />} />
-      <Route path="/refund" element={<Refund />} />
-      <Route path="/share/:token" element={<ShareView />} />
-
       <Route path="/app" element={<Protected><Dashboard /></Protected>} />
       <Route path="/upload" element={<FeatureProtected feature="upload"><Upload /></FeatureProtected>} />
       <Route path="/review" element={<Protected><Review /></Protected>} />
@@ -239,6 +232,13 @@ export default function App() {
         <Route path="/faq" element={<FAQ />} />
         <Route path="/contact" element={<Contact />} />
         <Route path="/support" element={<Support />} />
+        {/* Marketing / Legal routes moved here */}
+        <Route path="/pricing" element={<Pricing />} />
+        <Route path="/checkout" element={<ProtectedCheckout><Checkout /></ProtectedCheckout>} />
+        <Route path="/terms" element={<Terms />} />
+        <Route path="/privacy" element={<Privacy />} />
+        <Route path="/refund" element={<Refund />} />
+        <Route path="/share/:token" element={<ShareView />} />
       </Route>
 
       <Route path="/admin" element={<ProtectedAdmin><AdminLayout /></ProtectedAdmin>}>

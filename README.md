@@ -1,1059 +1,899 @@
-# NoteGenie
+# NoteGenie — Academic Marketplace & AI Study Assistant Platform
 
-NoteGenie ek MERN study app hai, par ab iska **main product ek student study-material marketplace / store** hai. Students yahan notes, solved assignments, question papers, books, guides aur combo packs **university, degree, course code, exam aur topic** ke hisaab se browse aur download karte hain. Zyada material **100% free** hai, kuch premium guides optional hain jo UPI/cards se Razorpay ke through pay hote hain (instant download).
+> **NoteGenie** is a full-stack MERN platform built for higher education and distance-learning students (IGNOU, State & Central Universities). The primary product is a **comprehensive academic study-material store** where students browse, filter, preview, and download solved assignments, previous years' question papers, study guides, reference books, and curated combo packs.
+>
+> In addition to the marketplace, NoteGenie includes an **integrated AI Study Assistant suite** (document summarization, flashcards with spaced repetition, practice quizzes, mind maps, audio listen mode, and an AI tutor powered by Google Gemini & Vector RAG).
 
-AI study tools (Ask AI, upload & summarize, notes/flashcards/quizzes, tutor chat) ab **dashboard ke andar bonus add-ons** hain jo har signed-up account ko free milte hain — yeh headline product nahi, ek extra hai. Marketplace hi main event hai.
+---
 
-Frontend React + Vite me hai, backend Express + MongoDB me hai, aur AI Google Gemini API se chalta hai.
+## Table of Contents
 
-## Main Features
+1. [Architecture & Product Philosophy](#architecture--product-philosophy)
+2. [Core Features](#core-features)
+   - [Store & Academic Marketplace](#1-store--academic-marketplace-primary-product)
+   - [Digital & Physical Product Fulfillment](#2-digital--physical-product-system)
+   - [OTP-Verified Authentication Flow](#3-otp-verified-authentication-zero-junk-db)
+   - [AI Study Suite (Bonus Dashboard Add-ons)](#4-ai-study-suite-bonus-dashboard-add-ons)
+   - [Workspaces & Collaboration](#5-workspaces--collaboration)
+   - [Admin Panel, Feature Toggles & System Control](#6-admin-panel-feature-toggles--system-control)
+3. [Tech Stack](#tech-stack)
+4. [Project Directory & File Map](#project-directory--file-map)
+   - [Root & Documentation](#root--documentation)
+   - [Client Structure (`client/`)](#client-structure-client)
+   - [Server Structure (`server/`)](#server-structure-server)
+5. [Installation & Setup](#installation--setup)
+   - [Prerequisites](#prerequisites)
+   - [Step-by-Step Local Setup](#step-by-step-local-setup)
+   - [Available NPM Scripts](#available-npm-scripts)
+6. [Environment Variables Reference](#environment-variables-reference)
+   - [Server Core](#server-core)
+   - [AI / Google Gemini](#ai--google-gemini)
+   - [Email & OTP (SMTP / Brevo)](#email--otp-smtp--brevo)
+   - [Payments & Billing (Razorpay / Stripe)](#payments--billing-razorpay--stripe)
+   - [Storefront Contact & Social Fallbacks](#storefront-contact--social-fallbacks)
+   - [Client-side Env (`client/.env`)](#client-side-env-clientenv)
+7. [Frontend Routing Architecture](#frontend-routing-architecture)
+8. [Backend API Endpoints](#backend-api-endpoints)
+9. [Database Collections & Models](#database-collections--models)
+10. [Security & Robustness Measures](#security--robustness-measures)
+11. [Testing & Payment Simulation](#testing--payment-simulation)
+12. [Troubleshooting & FAQ](#troubleshooting--faq)
+13. [Deployment Guide](#deployment-guide)
 
-**Store (lead feature):**
+---
 
-- Study-material marketplace: notes, solved assignments, question papers, books aur guides ko university, degree, course code, exam aur topic se browse/buy karein. Zyada material free, premium optional.
-- Search aur discovery: Landing par free-text hero search, StoreHome par University + category dual-dropdown search, category tiles, aur "shop by degree" program grid.
-- Personalized strips: Recently viewed (local browsing history se) aur Recommended for you (viewed resource types par), plus Free first, Most downloaded (popular), aur Just added (latest).
-- Cart aur combo packs: multiple items (assignments, papers, books) ek sath add karke buy karein; dedicated combo packs section.
-- Secure checkout: UPI/cards via Razorpay, files hamesha ke liye "My downloads" me saved.
-- Free account with **OTP email verification** (account sirf OTP verify hone ke baad banta hai).
-- Student support: WhatsApp help (jab support number configured ho) sahi material choose karne ke liye.
+## Architecture & Product Philosophy
 
-**AI study tools (dashboard add-ons — bonus, included free):**
+```text
+                                 ┌─────────────────────────────────────────┐
+                                 │       Public Storefront ("/")           │
+                                 │   - Solved Assignments & Papers         │
+                                 │   - Help Books & Combo Bundles          │
+                                 │   - Free & Paid Instant Downloads       │
+                                 └────────────────────┬────────────────────┘
+                                                      │
+                       ┌──────────────────────────────┴──────────────────────────────┐
+                       │                                                             │
+        ┌──────────────▼──────────────┐                               ┌──────────────▼──────────────┐
+        │      Secure Checkout        │                               │   OTP-Verified Sign Up      │
+        │  - Razorpay UPI / Cards     │                               │  - PendingSignup (TTL auto) │
+        │  - Tokenized Downloads      │                               │  - Real User created on OTP │
+        │  - Order History & Storage  │                               └──────────────┬──────────────┘
+        └─────────────────────────────┘                                              │
+                                                                      ┌──────────────▼──────────────┐
+                                                                      │   Student App Dashboard     │
+                                                                      │  - AI Summaries (PDF/Docs)  │
+                                                                      │  - Spaced Rep Flashcards    │
+                                                                      │  - AI Quizzes & Analytics   │
+                                                                      │  - Vector RAG AI Tutor      │
+                                                                      │  - Study Workspaces         │
+                                                                      └─────────────────────────────┘
+```
 
-- Ask AI — apne material par grounded sawaal poochho.
-- Upload & summarize — PDF/DOCX/PPTX/TXT ya link/YouTube drop karke clean summary lo.
-- Generate notes — kisi bhi source se structured notes.
-- Flashcards — auto-built cards with spaced repetition.
-- Quizzes — practice quizzes apne aap ko test karne ke liye.
-- Per-document aur cross-document AI tutor chat, mind map view, browser text-to-speech listen mode, analytics/streaks/daily goal, tags/folders/public share links.
+1. **Store-First Design**: The root route (`/`) serves the public academic store. Visitors can search by university, program, course code, and category without signing up. Free resources can be downloaded immediately, and premium resources/combos are purchased through Razorpay.
+2. **Zero-Junk Authentication**: Unverified registrations are kept in temporary TTL collections (`PendingSignup`) and only converted to real accounts upon correct 6-digit email OTP verification.
+3. **Integrated AI Utility**: All registered users receive access to AI-powered study tools (summarization, flashcards, quizzes, and RAG tutor chat) as free workspace utilities to complement their academic materials.
+4. **Granular Admin Controls**: Site administrators can dynamically toggle features, adjust themes, manage custom billing plans, rotate API keys, inspect order tokens, and moderate content with audit logging.
 
-**Account, billing, admin:**
+---
 
-- JWT login/register, OTP email verification, password reset.
-- Razorpay billing and admin-managed plans (Stripe legacy optional).
-- Admin panel for users, store catalog/resources/combos/orders, content, billing, AI keys, usage, audit logs, rate limits, aur **feature toggles**.
+## Core Features
+
+### 1. Store & Academic Marketplace (Primary Product)
+- **Hierarchy-Driven Discovery**: Explore study material classified by **University** (e.g. IGNOU, DU), **Program / Degree** (e.g. BCA, MCA, BCOM, MBA), **Course Code** (e.g. MCS-011, BEGC-132), **Category**, and **Exam Session**.
+- **Dual Search System**:
+  - Hero search bar with instant keyword matching.
+  - Multi-tiered filter dropdowns on `/store` (University + Category + Program + Course).
+- **Curated Discovery Strips**:
+  - *Recently Viewed*: Privacy-first client-side browsing history (`localStorage`).
+  - *Recommended for You*: Dynamically matches viewed categories.
+  - *Free First*, *Most Downloaded (Popular)*, and *Just Added (Latest)*.
+- **Cart & Combo Packs**: Add single items or bundles with built-in discount pricing.
+- **My Downloads Vault**: Permanent access to purchased and claimed digital materials with one-click redownloads.
+
+### 2. Digital & Physical Product System
+- **Digital Materials**:
+  - Encrypted file handling with GridFS / local storage.
+  - Unguessable cryptographically secure download tokens.
+  - Download attempt limits, expiry days, and complete audit logging (`DownloadLog`).
+  - Strict server verification ensuring downloads cannot be triggered without confirmed payment.
+- **Physical Materials**:
+  - Inventory management (SKU, stock count, weight in grams, dimensions).
+  - Shipping address collection during checkout.
+  - Admin courier and consignment tracking updates.
+
+### 3. OTP-Verified Authentication (Zero Junk DB)
+- **Two-Step Registration**:
+  1. `POST /api/auth/register` creates a hashed `PendingSignup` entry with an expiring 6-digit numeric OTP and sends an HTML/plain email.
+  2. `POST /api/auth/verify-email` verifies the OTP, provisions the real `User` document, and issues the JWT.
+- **Brute-Force & Flood Protection**:
+  - Maximum 5 failed attempts per pending signup before the record is discarded.
+  - 45-second resend cooldown timer.
+  - Automatic MongoDB TTL index removes abandoned signups after 24 hours.
+
+### 4. AI Study Suite (Bonus Dashboard Add-ons)
+- **Multi-Format Ingestion**:
+  - PDFs (with binary magic-byte verification `%PDF-`).
+  - Microsoft Word documents (`.docx` parsed via Mammoth).
+  - PowerPoint presentations (`.pptx` parsed via OfficeParser).
+  - Raw text, markdown, and articles.
+  - Public web links (SSRF-protected).
+  - YouTube video transcripts via `youtube-transcript`.
+- **Intelligent Notes & Mind Maps**: Clean structured notes generation with interactive visual mind map exploration.
+- **Audio Listen Mode**: Built-in Text-to-Speech (TTS) hook with adjustable playback speed and speech synthesis.
+- **Adaptive Flashcards**: Flashcard sets with SuperMemo SM-2 spaced repetition algorithms (`again`, `hard`, `good`, `easy`).
+- **AI Quizzes & Analytics**: Multiple-choice quiz generator with explanations, scoring history, and study streak tracking.
+- **Hybrid Vector RAG Tutor**: Per-document and global AI tutor chat powered by Google Gemini embeddings and Atlas Vector Search (with automatic lexical fallback).
+- **Multi-Key Load Balancing**: Automatic distribution of requests across multiple Gemini API keys with failure detection, exponential retry, and model fallbacks.
+
+### 5. Workspaces & Collaboration
+- Team and peer study spaces with invite codes.
+- Shared documents, notes, and resources with role-based access.
+
+### 6. Admin Panel, Feature Toggles & System Control
+- **Dynamic Feature Toggles**: Turn on/off `upload`, `askAi`, `analytics`, `billing`, `store`, or `workspaces` in real time with 30-second in-memory caching.
+- **Theme & Accent Engine**: Configure site-wide default modes (Light/Dark) and accent themes (Indigo, Violet, Blue, Emerald) from the admin panel.
+- **Order Management**: Inspect orders, regenerate expired download tokens, update shipping tracking numbers, and view download history.
+- **API Key & Usage Monitoring**: Encrypted storage for Gemini keys, live rate-limit tuning, and token cost tracking (`ApiUsage`).
+- **Granular Permissions**: Built-in permission tags (`manage_catalog`, `manage_resources`, `manage_combos`, `manage_orders`) for granular staff delegation.
+
+---
 
 ## Tech Stack
 
-Frontend: React 18, Vite, React Router, Tailwind CSS, Axios, Framer Motion, React Markdown, Remark GFM.
+| Layer | Technologies & Libraries |
+| --- | --- |
+| **Frontend** | React 18, Vite, React Router 6, Tailwind CSS, Framer Motion, Axios, React Markdown, Remark GFM |
+| **Backend** | Node.js (>=18), Express 4, MongoDB & Mongoose 8, GridFS |
+| **AI & Search** | Google Gemini API (`@google/genai`), MongoDB Atlas Vector Search |
+| **Document Processing** | Mammoth (DOCX), OfficeParser (PPTX), PDFKit (PDF generation), YouTube Transcript |
+| **Authentication & Security** | JWT (jsonwebtoken), bcryptjs, Helmet, Express Rate Limit, CORS allowlisting |
+| **Billing & Payments** | Razorpay Node SDK (UPI, Cards, NetBanking), Stripe (Legacy optional) |
+| **Email & Delivery** | Nodemailer (SMTP), Brevo HTTP API integration |
+| **Dev & Tooling** | ESLint 9 (Flat Config), Prettier, Nodemon, Node Test Runner, `dev.mjs` multi-runner |
 
-Backend: Node.js 18+, Express, MongoDB, Mongoose, JWT, bcrypt, Multer, Mammoth (DOCX), OfficeParser (PPTX/Office), Helmet, CORS, Express Rate Limit, Nodemailer, Razorpay, Stripe legacy optional, YouTube Transcript, Google Gemini.
+---
 
-Tooling: ESLint, Prettier commands, Node test runner, Render backend blueprint, Firebase hosting config.
+## Project Directory & File Map
 
-## Folder Structure
+### Root & Documentation
 
 ```text
 NoteGenie/
-  README.md                    Project documentation
-  package.json                 Root scripts for client/server
-  package-lock.json            Root npm lock file
-  dev.mjs                      Starts server and client together, prints real URLs
-  start-dev.bat                Windows dev starter
-  .env.example                 Root/backend env sample
-  render.yaml                  Render backend deployment config
-  proble.md                    Project notes/problem file
-  docs/VECTOR_SEARCH_SETUP.md  Atlas Vector Search + RAG setup
-  client/                      React frontend
-    package.json               Frontend scripts/dependencies
-    index.html                 Vite HTML entry
-    vite.config.js             Vite config and API proxy
-    tailwind.config.js         Tailwind config
-    postcss.config.js          PostCSS config
-    eslint.config.js           Frontend lint config
-    firebase.json              Firebase hosting config
-    .env.example               Frontend API URL sample
-    public/favicon.png         Browser icon
-    src/main.jsx               React boot file
-    src/App.jsx                Frontend routes/protected route guards
-    src/index.css              Global styles and Tailwind layers
-    src/api/client.js          Axios API client
-    src/config/                Languages/detail/developer/upload constants
-    src/context/               Auth, cart, toast, theme, confirm providers
-    src/hooks/                 Custom hooks like speech
-    src/lib/                   Razorpay, store config, storefront, recentlyViewed
-    src/pages/                 Main app + legal pages
-    src/pages/store/           Storefront pages
-    src/pages/admin/           Admin pages
-    src/components/            Shared UI components
-    src/components/admin/      Admin-only components
-    src/components/store/      Store-only components
-    src/utils/                 Client helper functions
-  server/                      Express backend
-    package.json               Backend scripts/dependencies
-    eslint.config.js           Backend lint config
-    tests/api.test.js          Backend tests
-    src/index.js               Express entry point + /api/health
-    src/config/                Env, DB, plans, languages, permissions, observability
-    src/routes/                API route definitions
-    src/controllers/           Request business logic
-    src/models/                Mongoose schemas
-    src/middleware/            Auth, upload, quota, rate-limit, feature, errors
-    src/services/              AI, billing, email, retrieval, RAG, streak, etc.
-    src/utils/                 Shared backend helpers
-    src/scripts/seedData.js    Seed admin/demo users + catalog/demo data
-    src/scripts/embedBackfill.js Embeddings backfill for vector RAG
+├── README.md                      # Comprehensive project documentation
+├── PROJECT_EXPLAINED_HINGLISH.md  # Beginner-friendly Hinglish architecture guide
+├── package.json                   # Root orchestrator scripts (client & server)
+├── package-lock.json              # Root npm lockfile
+├── dev.mjs                        # Dual dev server runner with automatic port conflict detection
+├── start-dev.bat                  # One-click Windows development launcher
+├── .env                           # Local environment secrets (gitignored)
+├── .env.example                   # Master template for environment variables
+├── render.yaml                    # Render backend deployment specification
+├── docs/
+│   ├── VECTOR_SEARCH_SETUP.md     # Atlas Vector Search index creation guide
+│   └── academic-handbook.pdf      # Programmatically generated handbook sample
+├── client/                        # React + Vite frontend application
+└── server/                        # Express + MongoDB backend API
 ```
 
-## Install And Run Commands
+| File / Directory | Purpose |
+| --- | --- |
+| `README.md` | Primary technical manual and reference guide. |
+| `PROJECT_EXPLAINED_HINGLISH.md` | Conceptual Hinglish guide explaining workflows for students and developers. |
+| `package.json` | Top-level scripts for installing, running, seeding, and linting both apps. |
+| `dev.mjs` | Spawns client & server concurrently, detects busy ports, and logs verified active URLs. |
+| `start-dev.bat` | Windows batch file to initiate development environment. |
+| `.env.example` | Complete reference list of environment keys with default placeholders. |
+| `render.yaml` | Infrastructure configuration for deploying backend services to Render. |
+| `docs/VECTOR_SEARCH_SETUP.md` | Detailed instructions on setting up MongoDB Atlas Vector Search. |
+| `docs/academic-handbook.pdf` | Generated multi-page curriculum sample PDF created via PDFKit. |
 
-Install client and server dependencies:
+---
 
+### Client Structure (`client/`)
+
+```text
+client/
+├── index.html                     # Vite HTML entry point
+├── vite.config.js                 # Vite bundler configuration & local API proxy
+├── tailwind.config.js             # Tailwind CSS typography, color palette, & themes
+├── postcss.config.js              # PostCSS plugins configuration
+├── eslint.config.js               # Frontend code analysis & ESLint rules
+├── firebase.json                  # Firebase Hosting deployment settings
+├── .env.example                   # Client-specific environment variable template
+├── public/
+│   ├── favicon.png                # Brand browser tab icon
+│   ├── manifest.webmanifest       # PWA manifest metadata
+│   ├── robots.txt                 # Search engine crawler permissions
+│   ├── sitemap.xml                # SEO URL index
+│   └── sw.js                      # Service worker for offline caching
+└── src/
+    ├── main.jsx                   # React DOM root and global context wrapper
+    ├── App.jsx                    # Route switchboard, role guards & feature gates
+    ├── index.css                  # Global Tailwind layers, design tokens, & animations
+    ├── api/
+    │   └── client.js              # Configured Axios HTTP client with auth interceptors
+    ├── config/
+    │   ├── detailLevel.js         # AI note depth and flashcard density presets
+    │   ├── developer.js           # Admin constants & developer helpers
+    │   ├── languages.js           # Supported multilingual output definitions
+    │   └── uploadTypes.js         # Supported MIME types and file extensions
+    ├── context/
+    │   ├── AuthContext.jsx        # User state, JWT storage, permissions, & login methods
+    │   ├── CartContext.jsx        # Shopping cart state, persistence, & checkout items
+    │   ├── ConfirmContext.jsx     # Reusable confirmation dialog provider
+    │   ├── ThemeContext.jsx       # Dark/Light mode and accent color state
+    │   └── ToastContext.jsx       # Dynamic notification toast queue
+    ├── hooks/
+    │   └── useSpeech.js           # Browser SpeechSynthesis hook for document audio
+    ├── lib/
+    │   ├── razorpay.js            # Razorpay checkout script loader and modal trigger
+    │   ├── recentlyViewed.js      # Client-only local browsing history manager
+    │   ├── resourceVisuals.js     # Badge styles and icons for resource types
+    │   ├── savedResources.js      # Wishlist / bookmark storage in localStorage
+    │   ├── storeCategories.js     # Catalog category taxonomy metadata
+    │   ├── storeConfig.js         # Storefront constants & WhatsApp URL generators
+    │   └── useStorefront.js       # Store metadata hook (features, social, contact info)
+    ├── utils/
+    │   ├── objectId.js            # MongoDB ObjectId validation utilities
+    │   ├── parseNoteSections.js   # Markdown content sectioning utility
+    │   ├── printExport.jsx        # Formatted browser print and PDF export handlers
+    │   ├── quota.js               # User usage quota calculation utilities
+    │   ├── sourceMeta.jsx         # Source icons and labels for ingested materials
+    │   └── textClean.js           # String formatting, word counts, and sanitization
+    ├── components/
+    │   ├── AdminLayout.jsx        # Admin navigation sidebar and shell
+    │   ├── AdminStatCard.jsx      # Metrics card for admin dashboard
+    │   ├── AdminTableToolbar.jsx  # Search, filter, and export controls for data tables
+    │   ├── AudioPlayer.jsx        # Text-to-speech audio control bar
+    │   ├── AuthShell.jsx          # Centered card layout for authentication pages
+    │   ├── CommandPalette.jsx     # Quick keyboard navigation dialog (`Ctrl+K`)
+    │   ├── Credit.jsx             # AI token / action balance indicator
+    │   ├── EmailVerificationBanner.jsx # Warning banner for unverified accounts
+    │   ├── ErrorBoundary.jsx      # React runtime crash boundary
+    │   ├── FlashcardUI.jsx        # Interactive 3D flip card component
+    │   ├── Flashcards.jsx         # Flashcard set reviewer and manager
+    │   ├── FormField.jsx          # Accessible form input with validation errors
+    │   ├── GenerationOverlay.jsx  # Fullscreen AI processing progress modal
+    │   ├── InstallButton.jsx      # PWA install prompt button
+    │   ├── Layout.jsx             # Authenticated student workspace layout
+    │   ├── Logo.jsx               # SVG NoteGenie brand identity logo
+    │   ├── MarkdownContent.jsx    # Styled Markdown renderer with math/code support
+    │   ├── MarketingShell.jsx     # Shell wrapper for legal and informational pages
+    │   ├── MindMap.jsx            # Interactive hierarchical SVG mind map
+    │   ├── NotesReveal.jsx        # Section-by-section progressive study reader
+    │   ├── NotesTOC.jsx           # Floating table of contents for long notes
+    │   ├── OnboardingWizard.jsx   # Guided setup for new student accounts
+    │   ├── OtpInput.jsx           # Auto-focusing 6-digit verification code input
+    │   ├── StoreLayout.jsx        # Storefront navigation header, search bar & footer
+    │   ├── TagInput.jsx           # Chip-based tag editor component
+    │   ├── ThemePicker.jsx        # Theme accent color & light/dark mode switcher
+    │   ├── TutorChat.jsx          # Streaming AI tutor chat interface
+    │   ├── icons.jsx              # Comprehensive SVG icon registry
+    │   ├── motion.jsx             # Framer Motion animation transition definitions
+    │   ├── ui.jsx                 # Base UI atoms (Buttons, Badges, Modals, Loaders)
+    │   ├── admin/
+    │   │   └── CustomPlanForm.jsx # Custom subscription and pricing tier editor
+    │   └── store/
+    │       ├── ResourceCard.jsx   # Store product card with prices & free badges
+    │       └── ResultsGrid.jsx    # Responsive grid layout for store listings
+    └── pages/
+        ├── Analytics.jsx          # Study performance, quiz scores, and streak graphs
+        ├── Ask.jsx                # Cross-document global AI search interface
+        ├── Billing.jsx            # Subscription plans, invoices, and purchase records
+        ├── Catalog.jsx            # Legacy catalog redirect handler
+        ├── Checkout.jsx           # Multi-item checkout and payment verification
+        ├── CourseResources.jsx    # Subject-specific resource listings
+        ├── Dashboard.jsx          # Student study desk and document management hub
+        ├── DocumentView.jsx       # Note reader, flashcards, tutor chat, and mind map
+        ├── ForgotPassword.jsx     # Password reset request form
+        ├── Landing.jsx            # Standalone promotional landing page
+        ├── Login.jsx              # User credentials sign-in form
+        ├── MyDownloads.jsx        # Digital library of purchased academic materials
+        ├── Pricing.jsx            # Public subscription plans and pricing table
+        ├── Privacy.jsx            # Privacy policy document
+        ├── Profile.jsx            # Account settings, password change, & data export
+        ├── QuizView.jsx           # Interactive quiz taking and score report view
+        ├── Refund.jsx             # Refund and billing policy document
+        ├── Register.jsx           # New user registration initiating OTP flow
+        ├── ResetPassword.jsx      # Password reset submission form
+        ├── ResourceDetail.jsx     # Detailed product page with downloads & sample preview
+        ├── Review.jsx             # Spaced repetition daily review queue
+        ├── ShareView.jsx          # Public view for shared document tokens
+        ├── Terms.jsx              # Terms of service document
+        ├── Upload.jsx             # Multi-format document ingestion interface
+        ├── VerifyEmail.jsx        # 6-digit OTP verification screen
+        ├── WorkspaceDetail.jsx    # Group workspace file browser and member list
+        ├── Workspaces.jsx         # Workspace overview and creation dialog
+        ├── admin/
+        │   ├── AdminBilling.jsx   # Plan creation and payment gateway settings
+        │   ├── AdminCatalog.jsx   # University, program, and course taxonomy editor
+        │   ├── AdminCombos.jsx    # Combo package bundling and pricing manager
+        │   ├── AdminContent.jsx   # Document, quiz, and chat message moderation
+        │   ├── AdminOrderDetail.jsx # Order inspection, token reset, & shipping status
+        │   ├── AdminOrders.jsx    # Store transaction log and fulfillment dashboard
+        │   ├── AdminOverview.jsx  # System health, revenue, and usage analytics
+        │   ├── AdminResources.jsx # Store resource file uploader and editor
+        │   ├── AdminSettings.jsx  # API keys, feature toggles, and system themes
+        │   ├── AdminUsage.jsx     # AI token consumption and cost reports
+        │   ├── AdminUserDetail.jsx # User profile inspector and role editor
+        │   └── AdminUsers.jsx     # User management and access control table
+        └── store/
+            ├── About.jsx          # About the academic store
+            ├── Cart.jsx           # Shopping cart manager and total calculation
+            ├── ComboDetail.jsx    # Bundle overview with included resources
+            ├── CombosList.jsx     # Catalog of discount combo packs
+            ├── Contact.jsx        # Store contact form and WhatsApp help link
+            ├── FAQ.jsx            # Frequently asked questions for students
+            ├── HowToBuy.jsx       # Illustrated guide on purchasing and downloading
+            ├── StoreCategory.jsx  # Category-filtered resource listings
+            ├── StoreCourse.jsx    # Course-specific study materials view
+            ├── StoreHome.jsx      # Main store landing with search and curated strips
+            ├── StoreSearch.jsx    # Store search results with price/type filters
+            └── Support.jsx        # Help desk and student assistance directory
+```
+
+---
+
+### Server Structure (`server/`)
+
+```text
+server/
+├── package.json                   # Backend dependencies and execution scripts
+├── package-lock.json              # Backend npm lockfile
+├── eslint.config.js               # Backend code linting rules
+├── tests/
+│   └── api.test.js                # Core unit tests (pricing, chunking, retry, etc.)
+└── src/
+    ├── index.js                   # Express initialization, middleware, routes, & /api/health
+    ├── config/
+    │   ├── academicSample.js      # Seed dataset for courses, programs, and assignments
+    │   ├── db.js                  # MongoDB Mongoose connection and reconnect logic
+    │   ├── detailLevel.js         # Note generation depth and card count heuristics
+    │   ├── env.js                 # Environment variable validation & centralized exports
+    │   ├── languages.js           # Supported translation and output languages
+    │   ├── observability.js       # HTTP request logging and error monitoring
+    │   ├── permissions.js         # Staff granular permission keys and descriptions
+    │   ├── plans.js               # Plan tiers, quota ceilings, and feature matrices
+    │   ├── sampleDocument.js      # Mock demo document content for fast evaluation
+    │   └── uploadTypes.js         # MIME types, file size caps, and storage options
+    ├── controllers/
+    │   ├── adminController.js     # Admin metrics, users, keys, settings, and logs
+    │   ├── authController.js      # Register, OTP verify, login, password reset, and profile
+    │   ├── billingController.js   # Razorpay/Stripe subscription and transaction handling
+    │   ├── catalogController.js   # Public universities, programs, and course browsing
+    │   ├── comboController.js     # Store combo bundle CRUD and calculations
+    │   ├── documentController.js  # Document parsing, generation, updates, and shares
+    │   ├── marketplaceController.js # Store searches, filters, and recommendation logic
+    │   ├── quizController.js      # AI quiz generation, submission, and grading
+    │   ├── resourceController.js  # Store material upload, metadata, and token download
+    │   ├── shareController.js     # Public shared document lookup
+    │   ├── tutorController.js     # Streaming AI tutor chat and message history
+    │   └── workspaceController.js # Workspace creation, membership, and document links
+    ├── middleware/
+    │   ├── aiEnabled.js           # Checks if AI service is configured before requests
+    │   ├── aiRateLimit.js         # Dynamic rate limiter for expensive AI endpoints
+    │   ├── auth.js                # JWT verification, user resolution, and role checking
+    │   ├── authRateLimit.js       # Strict limiter for login/register brute-force prevention
+    │   ├── errorHandler.js        # Central JSON error response formatter
+    │   ├── quota.js               # Enforces user subscription limits on actions
+    │   ├── requireFeature.js      # Enforces admin feature toggles with 30s cache
+    │   ├── upload.js              # Multer configuration for student study documents
+    │   └── uploadResource.js      # Multer configuration for store catalog uploads
+    ├── models/
+    │   ├── AdminAuditLog.js       # Records admin administrative actions
+    │   ├── ApiUsage.js            # Tracks Gemini API token consumption and costs
+    │   ├── ChatMessage.js         # Persists tutor dialogue and prompt history
+    │   ├── Combo.js               # Store combo package schema
+    │   ├── Course.js              # Academic course code and metadata schema
+    │   ├── Document.js            # Ingested study document and generated notes schema
+    │   ├── DocumentChunk.js       # Vector embeddings and chunks for RAG search
+    │   ├── DownloadLog.js         # Audit log for every resource download attempt
+    │   ├── PaymentEvent.js        # Webhook and payment verification log
+    │   ├── PendingSignup.js       # Unverified user registration with OTP & TTL index
+    │   ├── Program.js             # University degree program schema
+    │   ├── Purchase.js            # User store purchases and secure download tokens
+    │   ├── Quiz.js                # Generated quiz questions, choices, and answers
+    │   ├── QuizAttempt.js         # Student quiz responses and score breakdown
+    │   ├── Resource.js            # Store product (digital/physical) catalog item
+    │   ├── Settings.js            # System configuration, feature flags, and encrypted keys
+    │   ├── StudyActivity.js       # Daily student engagement records for streaks
+    │   ├── University.js          # Academic institution schema
+    │   ├── User.js                # Authenticated user account and quota tracker
+    │   └── Workspace.js           # Collaborative student group folder schema
+    ├── routes/
+    │   ├── admin.js               # Administrative endpoints
+    │   ├── auth.js                # User authentication & OTP endpoints
+    │   ├── billing.js             # Subscriptions and webhooks
+    │   ├── catalog.js             # Storefront browsing, orders, and downloads
+    │   ├── documents.js           # Document processing and flashcard routes
+    │   ├── quiz.js                # Quiz generation and submission
+    │   ├── share.js               # Public tokenized document preview
+    │   ├── tutor.js               # AI tutor chat routes (gated by `askAi` feature)
+    │   └── workspaces.js          # Workspace management (gated by `workspaces` feature)
+    ├── scripts/
+    │   ├── addMissingTypes.js     # Migration script for legacy store resources
+    │   ├── embedBackfill.js       # Generates vector embeddings for existing documents
+    │   ├── generateHandbook.js    # Compiles `docs/academic-handbook.pdf` via PDFKit
+    │   ├── mixPricing.js          # Updates test database items with mixed free/paid prices
+    │   └── seedData.js            # Seeds admin, demo customer, universities, and sample PDFs
+    ├── services/
+    │   ├── adminAudit.js          # Helper to log admin actions
+    │   ├── billingPricing.js      # Plan price resolver (database settings with env fallbacks)
+    │   ├── documentGeneration.js  # Coordinates note, flashcard, and summary generation
+    │   ├── email.js               # Dispatches OTP and password reset emails via SMTP/Brevo
+    │   ├── fileExtractor.js       # Extracts text from uploaded PDF, DOCX, PPTX, and TXT
+    │   ├── fileStorage.js         # Manages GridFS and filesystem storage paths
+    │   ├── gemini.js              # Google Gemini API connector with multi-model fallback
+    │   ├── geminiHelpers.js       # JSON parsing, error classification, and exponential retry
+    │   ├── generationOrchestrator.js # Multi-step AI pipeline with retry recovery
+    │   ├── handbookPdf.js         # PDFKit document generator for academic handbooks
+    │   ├── keyBalancer.js         # Load balances requests across multiple Gemini API keys
+    │   ├── keyCrypto.js           # AES-256-GCM encryption/decryption for stored API keys
+    │   ├── linkExtractor.js       # Extracts clean article text and YouTube transcripts
+    │   ├── planCatalog.js         # Defines default subscription limits and features
+    │   ├── planExpiry.js          # Automated plan downgrade and expiration handler
+    │   ├── rag.js                 # Vector chunk embedding and hybrid retrieval engine
+    │   ├── razorpay.js            # Razorpay order generation and signature verification
+    │   ├── retrieval.js           # Lexical keyword retrieval for document context
+    │   ├── spacedRepetition.js    # SuperMemo SM-2 calculation engine for flashcards
+    │   ├── stripe.js              # Legacy Stripe checkout and webhook helpers
+    │   ├── studyStreak.js         # Calculates daily study streaks and goals
+    │   └── workspaceAccess.js     # Evaluates permissions for workspace documents
+    └── utils/
+        ├── dateKey.js             # Formats local dates (`YYYY-MM-DD`) for streak tracking
+        ├── documentTags.js        # Normalizes and cleans document tags
+        ├── notesChunk.js          # Splits large documents into manageable AI chunks
+        ├── objectId.js            # Validates MongoDB ObjectIds
+        ├── parseNoteSections.js   # Splits Markdown notes into structured heading sections
+        └── textClean.js           # Cleans extracted text and removes noise
+```
+
+---
+
+## Installation & Setup
+
+### Prerequisites
+- **Node.js**: `v18.0.0` or higher (`node -v`)
+- **NPM**: `v9.0.0` or higher (`npm -v`)
+- **MongoDB**: MongoDB Atlas Cluster or local MongoDB instance (`v6.0+`)
+- **Google Gemini API Key**: Free key from [Google AI Studio](https://aistudio.google.com/)
+
+---
+
+### Step-by-Step Local Setup
+
+#### 1. Clone the repository
+```bash
+git clone https://github.com/zaid154/NoteGenie.git
+cd NoteGenie
+```
+
+#### 2. Install all dependencies
+Installs packages for root, client, and server in one command:
 ```bash
 npm run install:all
 ```
 
-Create env file on Windows:
+#### 3. Configure environment variables
+Copy `.env.example` to `.env` in the root folder:
 
 ```powershell
+# Windows
 copy .env.example .env
-```
 
-Create env file on Git Bash/Linux/macOS:
-
-```bash
+# macOS / Linux / Git Bash
 cp .env.example .env
 ```
 
-Generate random secret for `JWT_SECRET` and `ENCRYPTION_SECRET`:
+Open `.env` and configure the essential variables:
+- `MONGO_URI`: Your MongoDB Atlas connection URI.
+- `JWT_SECRET`: A secure random 32+ character string.
+- `ENCRYPTION_SECRET`: A secure random 32+ character string (for encrypting API keys at rest).
+- `GEMINI_API_KEY`: Your Google Gemini API key.
+- `SMTP_*` or `BREVO_API_KEY`: Required for sending OTP signup emails.
 
+Generate secure random secrets easily via Node:
 ```bash
 node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 ```
 
-Seed admin/demo accounts AUR catalog/demo store data (uses `ADMIN_*` / `USER_*` env values). `npm run seed` aur alias `npm run seed:data` dono same script (`node src/scripts/seedData.js`) chalate hain jo users AUR catalog/store demo data dono seed karta hai — koi separate catalog-only step nahi hai:
+#### 4. Seed database with initial catalog & accounts
+Populates academic universities, courses, study material PDFs, combo bundles, and default seed accounts:
+- **Admin**: `admin@shop.com` / `Admin@123`
+- **Customer**: `user@shop.com` / `User@123`
 
 ```bash
 npm run seed
 ```
 
-Generate Academic Resource Handbook PDF (`docs/academic-handbook.pdf`):
-
+#### 5. (Optional) Generate handbook sample & backfill embeddings
 ```bash
+# Generate docs/academic-handbook.pdf
 npm run handbook --prefix server
-```
 
-Backfill document & resource embeddings for Vector RAG search:
-
-```bash
+# Backfill vector embeddings for existing catalog items
 npm run embed:backfill --prefix server
 ```
 
-Run full project in development:
-
+#### 6. Start the development environment
+Runs both Express backend and Vite client concurrently using `dev.mjs`:
 ```bash
 npm run dev
 ```
 
-Run only backend:
+The terminal will display the verified active URLs:
+- **Client**: `http://localhost:3000` (or `http://localhost:5173`)
+- **Backend API**: `http://localhost:5001` (or `http://localhost:5000`)
+- **API Health**: `http://localhost:5001/api/health`
 
-```bash
-npm run server
+---
+
+### Available NPM Scripts
+
+| Command | Working |
+| --- | --- |
+| `npm run install:all` | Installs dependencies in both `client/` and `server/`. |
+| `npm run dev` | Runs client and server concurrently via `dev.mjs` with port conflict recovery. |
+| `npm run server` | Starts only the Express backend with `nodemon` auto-reloading. |
+| `npm run client` | Starts only the Vite frontend development server. |
+| `npm run seed` | Seeds database with admin/demo accounts, catalog taxonomy, and sample resources. |
+| `npm run seed:data` | Alias for `npm run seed`. |
+| `npm run handbook --prefix server` | Generates sample academic handbook PDF in `docs/academic-handbook.pdf`. |
+| `npm run embed:backfill --prefix server` | Generates Gemini vector embeddings for all documents and store resources. |
+| `npm test --prefix server` | Runs backend unit and integration test suite using Node Test Runner. |
+| `npm run lint` | Runs ESLint across both frontend and backend codebases. |
+| `npm run format --prefix client` | Formats all frontend JS, JSX, and CSS files via Prettier. |
+| `npm run format --prefix server` | Formats all backend JS files via Prettier. |
+| `npm run build --prefix client` | Compiles optimized production bundle of the React client. |
+| `npm run preview --prefix client` | Previews the compiled client production bundle locally. |
+| `npm run deploy --prefix client` | Builds client and deploys to Firebase Hosting. |
+
+---
+
+## Environment Variables Reference
+
+### Server Core
+
+| Variable | Required | Default | Description |
+| --- | --- | --- | --- |
+| `PORT` | No | `5000` | Express server port. |
+| `CLIENT_PORT` | No | `5173` | Client port hint used during dev orchestration. |
+| `NODE_ENV` | No | `development` | Set to `production` for strict validation, security headers, and caching. |
+| `CLIENT_URL` | No | `http://localhost:5173` | Comma-separated list of allowed frontend origins for CORS and links. |
+| `MONGO_URI` | **Yes** | — | MongoDB Atlas connection string. Server will fail fast on startup if missing. |
+| `JWT_SECRET` | **Yes** | — | Secret key for signing user JWT tokens (minimum 32 characters). |
+| `JWT_EXPIRES_IN` | No | `7d` | Lifetime of issued authentication tokens. |
+
+### AI / Google Gemini
+
+| Variable | Required | Default | Description |
+| --- | --- | --- | --- |
+| `GEMINI_API_KEY` | No | — | Primary Gemini API key (can also be saved via Admin Settings). |
+| `GEMINI_API_KEYS` | No | — | Comma-separated pool of extra Gemini keys for automated load balancing. |
+| `GEMINI_MODEL` | No | `gemini-3.5-flash` | Gemini model name used for generation and embeddings. |
+| `ENCRYPTION_SECRET` | No | — | AES secret used to encrypt API keys stored in MongoDB. |
+| `AI_RATE_LIMIT_MAX` | No | `120` | Maximum allowed AI generation requests per rate-limit window. |
+| `AI_RATE_LIMIT_WINDOW_MIN` | No | `15` | Rate-limit time window in minutes. |
+| `RAG_ENABLED` | No | `true` | Enable/disable vector search RAG for tutor and ask features. |
+| `RAG_VECTOR_INDEX` | No | `vector_index` | Name of the Atlas Vector Search index configured on `documentchunks`. |
+
+### Email & OTP (SMTP / Brevo)
+
+| Variable | Required | Default | Description |
+| --- | --- | --- | --- |
+| `SMTP_HOST` | No | — | SMTP server hostname (e.g. `smtp.gmail.com`). |
+| `SMTP_PORT` | No | `587` | SMTP server port (`587` for TLS, `465` for SSL). |
+| `SMTP_SECURE` | No | `false` | Explicitly force SSL (`true`/`false`). Unset lets Nodemailer infer. |
+| `SMTP_USER` | No | — | SMTP username / email address. |
+| `SMTP_PASS` | No | — | SMTP password or Google App Password. |
+| `EMAIL_FROM` | No | `NoteGenie <noreply@notegenie.com>` | Sender name and address for system emails. |
+| `BREVO_API_KEY` | No | — | Brevo HTTP API key (used as a direct fallback if SMTP ports are blocked). |
+| `OTP_LENGTH` | No | `6` | Length of verification code digits. |
+| `OTP_EXPIRES_MIN` | No | `10` | Expiration window for signup OTP codes in minutes. |
+
+### Payments & Billing (Razorpay / Stripe)
+
+| Variable | Required | Default | Description |
+| --- | --- | --- | --- |
+| `RAZORPAY_KEY_ID` | No | — | Razorpay Public Key ID. |
+| `RAZORPAY_KEY_SECRET` | No | — | Razorpay Secret Key. |
+| `RAZORPAY_PRO_AMOUNT` | No | `74900` | Default price for Pro Plan in paise (₹749.00) if not set in Admin UI. |
+| `RAZORPAY_TEAM_AMOUNT` | No | `249900` | Default price for Team Plan in paise (₹2,499.00) if not set in Admin UI. |
+| `STRIPE_SECRET_KEY` | No | — | Legacy Stripe Secret Key. |
+| `STRIPE_WEBHOOK_SECRET` | No | — | Legacy Stripe Webhook signing secret. |
+| `STRIPE_PRICE_PRO` | No | — | Legacy Stripe Pro Price ID. |
+| `STRIPE_PRICE_TEAM` | No | — | Legacy Stripe Team Price ID. |
+
+### Storefront Contact & Social Fallbacks
+
+*Note: Values configured in **Admin → Settings → Storefront** take precedence over environment variables.*
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `SUPPORT_EMAIL` | `""` | Support contact email displayed on public pages and footer. |
+| `WHATSAPP_NUMBER` | `""` | Phone number for WhatsApp student assistance (E.164 digits without `+`). |
+| `SOCIAL_INSTAGRAM` | `""` | Instagram profile URL for store footer. |
+| `SOCIAL_FACEBOOK` | `""` | Facebook page URL for store footer. |
+| `SOCIAL_YOUTUBE` | `""` | YouTube channel URL for store footer. |
+| `SOCIAL_TELEGRAM` | `""` | Telegram community link for store footer. |
+
+### Client-side Env (`client/.env`)
+
+| Variable | Default | Description |
+| --- | --- | --- |
+| `VITE_API_URL` | `"/api"` | Full backend API URL when hosted on a different domain/origin. |
+| `VITE_WHATSAPP_NUMBER` | — | Fallback WhatsApp number used if API metadata is unreachable. |
+| `VITE_SUPPORT_EMAIL` | — | Fallback support email used if API metadata is unreachable. |
+
+---
+
+## Frontend Routing Architecture
+
+All application routes are defined in [`client/src/App.jsx`](file:///c:/Users/user/Desktop/All-Pojects/MERN/NoteGenie/client/src/App.jsx).
+
+```text
+/ (StoreLayout)
+├── / .................................... Public Academic Store Home
+├── /store ............................... Store Home (alias)
+├── /store/search ........................ Search results & category filters
+├── /store/cart .......................... Shopping cart & checkout launcher
+├── /store/combos ........................ Discount combo bundles catalog
+├── /store/combos/:id .................... Combo pack details & included items
+├── /store/course/:id .................... Subject-specific resources
+├── /store/how-to-buy .................... Purchasing guide & instructions
+├── /store/:category ..................... Category page (assignments, papers, books)
+├── /resources/:id ....................... Resource detail, download & preview
+├── /pricing ............................. Subscription & membership plans
+├── /checkout ............................ Protected order payment screen
+├── /login, /register, /verify-email ..... Authentication flow
+├── /about, /faq, /contact, /support ..... Informational & support pages
+├── /terms, /privacy, /refund ............ Legal & billing policies
+└── /share/:token ........................ Read-only shared study document
+
+/app (Layout - Authenticated Student Workspace)
+├── /app ................................. Student Desk / Dashboard
+├── /upload .............................. Ingest documents (Feature: 'upload')
+├── /review .............................. Spaced repetition flashcard queue
+├── /ask ................................. Cross-document AI search (Feature: 'askAi')
+├── /document/:id ........................ Document notes, mind map & audio mode
+├── /quiz/:id ............................ AI Quiz attempt & scoring
+├── /analytics ........................... Study metrics & streaks (Feature: 'analytics')
+├── /workspaces .......................... Study workspaces (Feature: 'workspaces')
+├── /workspaces/:id ...................... Specific workspace view
+├── /profile ............................. Profile & account settings
+├── /billing ............................. Subscription & purchase history (Feature: 'billing')
+└── /my-downloads ........................ Permanent digital library
+
+/admin (AdminLayout - Protected Staff/Admin Console)
+├── /admin ............................... Admin dashboard overview
+├── /admin/usage ......................... AI token usage & cost analytics
+├── /admin/users ......................... User management & role control
+├── /admin/users/:id ..................... Detailed user inspector
+├── /admin/catalog/:section .............. Universities, programs & courses manager
+├── /admin/resources ..................... Store catalog uploads & management
+├── /admin/combos ........................ Combo bundles manager
+├── /admin/orders ........................ Store orders & fulfillment
+├── /admin/orders/:id .................... Order inspector & token regenerator
+├── /admin/content/:section .............. Document, quiz, & chat moderation
+├── /admin/billing/:section .............. Custom plans & pricing config
+└── /admin/settings/:section ............. Feature flags, themes & API keys
 ```
 
-Run only frontend:
+---
 
-```bash
-npm run client
-```
+## Backend API Endpoints
 
-Run lint for both:
+### Health & Observability
+- `GET /api/health` — Returns server uptime and MongoDB connection state.
 
-```bash
-npm run lint
-```
+### Authentication & Account (`/api/auth`)
+- `POST /api/auth/register` — Validates inputs, creates `PendingSignup`, and dispatches 6-digit OTP email.
+- `POST /api/auth/verify-email` — Verifies OTP, provisions real `User`, and returns JWT token.
+- `POST /api/auth/resend-verification` — Public endpoint with 45s cooldown to resend OTP.
+- `POST /api/auth/login` — Authenticates email/password and returns user profile & token.
+- `POST /api/auth/forgot-password` — Dispatches password reset email token.
+- `POST /api/auth/reset-password` — Validates reset token and sets new password.
+- `GET /api/auth/me` — Returns current authenticated user state and usage counters.
+- `PUT /api/auth/profile` — Updates user profile preferences.
+- `PUT /api/auth/password` — Updates account password.
+- `DELETE /api/auth/account` — Permanently deletes user account and cascading data.
 
-Run server tests:
+### Storefront & Marketplace (`/api/catalog`)
+- `GET /api/catalog/storefront` — Public metadata (active feature flags, theme presets, WhatsApp/social links).
+- `GET /api/catalog/universities` — List universities and institutions.
+- `GET /api/catalog/universities/:id/programs` — List programs under a university.
+- `GET /api/catalog/programs/flat` — Flat list of all degree programs.
+- `GET /api/catalog/programs/:id/courses` — Courses belonging to a program.
+- `GET /api/catalog/resources` — Search resources (`sort=popular|latest|price_low|price_high|free_first`, `price=free|paid`).
+- `GET /api/catalog/resources/:id` — Single resource metadata and preview info.
+- `GET /api/catalog/combos` — List of combo bundles.
+- `GET /api/catalog/combos/:id` — Combo package details with bundled resources.
+- `POST /api/catalog/resources/order` — Create Razorpay order for single resource purchase.
+- `POST /api/catalog/resources/verify` — Verify payment signature and issue download token.
+- `POST /api/catalog/cart/order` — Create multi-item Razorpay order for cart items.
+- `POST /api/catalog/cart/verify` — Verify multi-item cart payment and generate download access.
+- `GET /api/catalog/me/purchases` — User purchased resources and order history.
+- `GET /api/catalog/download/:token` — Secure, token-verified file stream with download limits and logging.
 
+### Document Processing & Notes (`/api/documents`)
+- `POST /api/documents/upload` & `/upload/stream` — Upload PDF/Word/PPTX/TXT and generate notes.
+- `POST /api/documents/link` & `/link/stream` — Scrape web article or YouTube transcript and generate notes.
+- `POST /api/documents/text` & `/text/stream` — Ingest raw text and generate notes.
+- `GET /api/documents` — List user documents with search, tags, and pagination.
+- `GET /api/documents/:id` — Full document notes, flashcards, and metadata.
+- `PATCH /api/documents/:id/meta` — Update document title, tags, or folder.
+- `PATCH /api/documents/:id/workspace` — Move document to a shared workspace.
+- `POST /api/documents/:id/share` — Generate or revoke public share token.
+- `POST /api/documents/:id/flashcards/generate` — Generate AI flashcards for document.
+- `POST /api/documents/:id/flashcards/:cardId/rate` — Submit SM-2 spaced repetition rating.
+- `POST /api/documents/:id/regenerate` — Regenerate notes with custom detail depth.
+- `DELETE /api/documents/:id` — Delete document, chunks, and associated quizzes.
+
+### AI Quiz Engine (`/api/quiz`)
+- `POST /api/quiz/document/:documentId` — Generate multiple-choice quiz from document content.
+- `GET /api/quiz/:id` — Fetch quiz questions (without answers until submitted).
+- `POST /api/quiz/:id/submit` — Submit quiz answers, calculate score, and return explanations.
+- `GET /api/quiz/analytics/overview` — Aggregated quiz performance, history, and streaks.
+
+### AI Tutor & Global Ask (`/api/tutor`)
+*Protected by `requireFeature('askAi')`.*
+- `POST /api/tutor/:documentId` — Streaming AI tutor dialogue grounded in specific document context.
+- `GET /api/tutor/:documentId/history` — Fetch chat message history for document.
+- `DELETE /api/tutor/:documentId/history` — Clear document chat history.
+- `POST /api/tutor/global` — Streaming global AI assistant using Vector RAG across all user documents.
+- `GET /api/tutor/global/history` — Fetch global tutor chat history.
+- `DELETE /api/tutor/global/history` — Clear global chat history.
+
+### Study Workspaces (`/api/workspaces`)
+*Protected by `requireFeature('workspaces')`.*
+- `GET /api/workspaces` — List user workspaces.
+- `POST /api/workspaces` — Create new workspace.
+- `POST /api/workspaces/join` — Join workspace using invite code.
+- `GET /api/workspaces/:id` — Fetch workspace details, members, and documents.
+- `PATCH /api/workspaces/:id` — Update workspace name or description.
+- `DELETE /api/workspaces/:id` — Delete workspace.
+- `POST /api/workspaces/:id/regenerate-code` — Generate new invite join code.
+- `DELETE /api/workspaces/:id/members/:userId` — Remove member from workspace.
+
+### Subscriptions & Billing (`/api/billing`)
+- `GET /api/billing/public-config` — Available public subscription tiers and pricing.
+- `GET /api/billing/status` — Current user subscription plan and renewal status.
+- `GET /api/billing/usage` — Monthly quota consumption breakdown.
+- `POST /api/billing/create-order` — Create Razorpay plan upgrade order.
+- `POST /api/billing/verify-payment` — Confirm payment signature and upgrade account tier.
+
+### Admin Console (`/api/admin`)
+- `GET /api/admin/overview` — High-level platform statistics, signups, and sales metrics.
+- `GET /api/admin/users` & `GET /api/admin/users/:id` — User directory and profile management.
+- `PATCH /api/admin/users/:id/role` — Update user permissions and staff roles.
+- `GET /api/admin/catalog` & CRUD endpoints — Taxonomy management for universities, programs, and courses.
+- `GET /api/admin/resources` & CRUD — Manage store resources, price models, and physical product stocks.
+- `GET /api/admin/combos` & CRUD — Manage combo packages and bundle discounts.
+- `GET /api/admin/orders` & `GET /api/admin/orders/:id` — Transaction log, token regenerator, and courier updates.
+- `GET /api/admin/settings` & `PUT /api/admin/settings` — Configure feature toggles, theme presets, and API keys.
+- `GET /api/admin/usage` — Token usage logs and AI operational expenditure.
+- `GET /api/admin/audit` — Immutable log of all administrative actions.
+
+---
+
+## Database Collections & Models
+
+All Mongoose models map to lowercased, pluralized collection names in MongoDB:
+
+| Model File | Collection Name | Purpose | Key Indexes & Features |
+| --- | --- | --- | --- |
+| `User.js` | `users` | User credentials, roles, plan tiers, and quota limits. | Unique `email`, role flags (`user`, `staff`, `admin`). |
+| `PendingSignup.js` | `pendingsignups` | Unverified registrations holding hashed OTPs. | **TTL index** on `expiresAt` (auto-deletes after 24h). |
+| `University.js` | `universities` | Educational institutions and boards. | Unique `code` and `slug`. |
+| `Program.js` | `programs` | Degrees and diplomas (BCA, MCA, MBA, etc.). | Indexed by `universityId` and `code`. |
+| `Course.js` | `courses` | Subject course units and semester mappings. | Indexed by `programId` and `code`. |
+| `Resource.js` | `resources` | Digital and physical store catalog products. | Full-text search index, filters on `productType`, `priceType`. |
+| `Combo.js` | `combos` | Bundled product packages with discount pricing. | References array of `Resource` IDs. |
+| `Purchase.js` | `purchases` | Order transaction records and download access grants. | Unique `downloadToken`, indexed by `userId` and `paymentStatus`. |
+| `DownloadLog.js` | `downloadlogs` | Real-time audit log of file download attempts. | Records IP, user-agent, token, and timestamp. |
+| `Document.js` | `documents` | Ingested student study documents and AI notes. | Compound index on `userId` + `createdAt`. |
+| `DocumentChunk.js` | `documentchunks` | Chunked text embeddings for Vector RAG search. | MongoDB Atlas **Vector Search Index** on `embedding`. |
+| `Quiz.js` | `quizzes` | AI-generated quiz questions and correct options. | References `documentId` and `userId`. |
+| `QuizAttempt.js` | `quizattempts` | User quiz submissions and scoring logs. | Indexed by `userId` and `quizId`. |
+| `ChatMessage.js` | `chatmessages` | Contextual AI tutor conversation history. | Compound index on `userId` + `documentId`. |
+| `StudyActivity.js` | `studyactivities` | Daily engagement tracking for streak calculation. | Compound unique index on `userId` + `dateKey`. |
+| `Workspace.js` | `workspaces` | Collaborative shared study folders. | Unique `joinCode`, references members list. |
+| `Settings.js` | `settings` | System-wide feature toggles, themes, and API keys. | Encrypted storage for sensitive credentials. |
+| `ApiUsage.js` | `apiusages` | Granular AI request token and cost ledger. | Indexed by `userId`, `model`, and `createdAt`. |
+| `PaymentEvent.js` | `paymentevents` | Gateway webhook payload log. | Tracks external payment IDs and verification status. |
+| `AdminAuditLog.js` | `adminauditlogs` | Audit trail of administrative modifications. | Indexed by `actorId` and `action`. |
+
+---
+
+## Security & Robustness Measures
+
+- **Zero Junk Database Policy**: Accounts are created only after verifying a cryptographically hashed 6-digit numeric OTP sent via email. Abandoned signups are purged automatically via MongoDB TTL indexes.
+- **SSRF Protection in Link Extraction**: The web scraper resolves DNS hostnames before fetching, blocking requests to `localhost`, link-local (`169.254.169.254`), and private RFC 1918 IP addresses.
+- **Binary Magic-Byte Inspection**: File upload handlers inspect leading file magic bytes (e.g. `%PDF-` for PDFs) rather than relying solely on client-supplied MIME headers.
+- **Dynamic Multi-Key Failover**: Gemini API requests are distributed across multiple keys. If a key encounters rate limits or quota depletion, requests automatically fail over with exponential backoff.
+- **Encrypted Secrets at Rest**: Administrator-configured Gemini keys and secrets stored in MongoDB are encrypted using AES-256-GCM.
+- **Hardened Security Headers**: Express app utilizes `helmet` for secure HTTP headers and strictly limits CORS to allowlisted frontend domains (`CLIENT_URL`).
+- **Granular Rate Limiting**: Dedicated rate limiters protect authentication endpoints (`authRateLimit.js`) and expensive generative AI operations (`aiRateLimit.js`).
+
+---
+
+## Testing & Payment Simulation
+
+### 1. Run Automated Test Suite
+Backend unit tests covering spaced repetition, large notes chunking, model fallbacks, retry orchestrators, and retrieval:
 ```bash
 npm test --prefix server
 ```
 
-Build frontend:
+### 2. Simulating Razorpay Checkout in Test Mode
+When using Razorpay Test Key IDs (`rzp_test_...`):
 
-```bash
-npm run build --prefix client
-```
+- **UPI Payments**:
+  - Success: `success@razorpay`
+  - Failure: `failure@razorpay`
+- **Test Cards**:
 
-Preview frontend build:
+| Network | Card Number | Expiry | CVV |
+| --- | --- | --- | --- |
+| **Visa** | `4111 1111 1111 1111` | Any future MM/YY | Any 3 digits |
+| **Mastercard** | `5267 3181 8797 5449` | Any future MM/YY | Any 3 digits |
 
-```bash
-npm run preview --prefix client
-```
+---
 
-Format frontend:
+## Troubleshooting & FAQ
 
-```bash
-npm run format --prefix client
-```
-
-Format backend:
-
-```bash
-npm run format --prefix server
-```
-
-Deploy frontend to Firebase:
-
-```bash
-npm run deploy --prefix client
-```
-
-Windows shortcut:
+### Port Conflicts on Local Machine
+By default, `dev.mjs` checks port availability and assigns the next free port automatically. If you wish to manually terminate a hanging port process:
 
 ```powershell
-.\start-dev.bat
-```
-
-## Local URLs
-
-Local `.env` (gitignored, repo me nahi hota) me ports set kiye ja sakte hain — is project ka local setup `PORT=5001`, `CLIENT_PORT=3000`, `CLIENT_URL=http://localhost:3000` use karta hai. Fresh clone me `.env` nahi hota, to code defaults `PORT=5000` (server) aur `CLIENT_PORT=5173`/client `5173` lagte hain:
-
-- Frontend: `http://localhost:3000`
-- Backend: `http://localhost:5001`
-- Health: `http://localhost:5001/api/health`
-
-Note: `.env.example` me `PORT`/`CLIENT_PORT` blank hote hain, jiska matlab code defaults `5000` (server) aur `5173` (client) use hote hain. Asli ports `.env` ke values par depend karte hain. `dev.mjs` start hote waqt **terminal me asli URLs print karta hai** aur agar port busy ho to next free port par fall back kar deta hai — final URL terminal me confirm karein.
-
-## Environment Variables
-
-Root `.env.example` ko `.env` me copy karke fill karein. Sirf `MONGO_URI` aur `JWT_SECRET` truly required hain (production me startup fail ho jata hai agar missing/placeholder ho); baaki optional hain.
-
-### Server core
-
-| Key | Required | Default | Working |
-| --- | --- | --- | --- |
-| `PORT` | No | `5000` | Express HTTP port. |
-| `CLIENT_PORT` | No | — | Dev-only client port hint (`.env.example` me hai, par `env.js` isko consume nahi karta). |
-| `NODE_ENV` | No | `development` | `production` par fail-fast validation aur prod behavior on hota hai. |
-| `CLIENT_URL` | No | `http://localhost:5173` | Allowed client origin(s) for CORS/links; comma-separated, pehla primary. |
-| `MONGO_URI` | **Yes** | — | MongoDB Atlas connection string. Missing/placeholder par startup fail. |
-| `JWT_SECRET` | **Yes** | — | JWT signing secret. Long/random hona chahiye (>=32 chars, `changeme` nahi). |
-| `JWT_EXPIRES_IN` | No | `7d` | JWT token lifetime. |
-
-### AI (Gemini)
-
-| Key | Required | Default | Working |
-| --- | --- | --- | --- |
-| `GEMINI_API_KEY` | No | — | Main Gemini key. Warn-but-not-fatal (admin UI me bhi set ho sakti hai). |
-| `GEMINI_API_KEYS` | No | — | Extra Gemini keys comma-separated, rotation/load ke liye. |
-| `GEMINI_MODEL` | No | `gemini-3.5-flash` | Gemini model name. |
-| `ENCRYPTION_SECRET` | No | — | Stored sensitive values (e.g. admin-set keys) encrypt karne ke liye. |
-| `AI_RATE_LIMIT_MAX` | No | `120` | Max AI generation requests per window (Admin → AI Settings se override). |
-| `AI_RATE_LIMIT_WINDOW_MIN` | No | `15` | AI rate-limit window in minutes. |
-| `RAG_ENABLED` | No | `true` | Vector RAG embeddings for Ask/tutor. `false` par lexical fallback. (`env.js` reads; `.env.example` me nahi.) |
-| `RAG_VECTOR_INDEX` | No | `vector_index` | Atlas vector search index name. (`env.js` reads; `.env.example` me nahi.) |
-
-### Email / OTP (SMTP)
-
-| Key | Required | Default | Working |
-| --- | --- | --- | --- |
-| `SMTP_HOST` | No | — | SMTP server hostname. |
-| `SMTP_PORT` | No | `587` | SMTP server port. |
-| `SMTP_SECURE` | No | nodemailer default | `true`/`false` se TLS force; warna nodemailer decide karta hai. (`env.js` reads; `.env.example` me nahi.) |
-| `SMTP_USER` | No | — | SMTP auth username. |
-| `SMTP_PASS` | No | — | SMTP password / app password. |
-| `SMTP_FROM` | No | falls back to `EMAIL_FROM` | Preferred From header; `EMAIL_FROM` par priority. (`env.js` reads; `.env.example` me nahi.) |
-| `EMAIL_FROM` | No | — | Fallback From header jab `SMTP_FROM` unset ho. |
-| `OTP_LENGTH` | No | `6` | Signup email OTP me digits. |
-| `OTP_EXPIRES_MIN` | No | `10` | OTP validity window in minutes. |
-
-### Billing (Razorpay + legacy Stripe)
-
-| Key | Required | Default | Working |
-| --- | --- | --- | --- |
-| `RAZORPAY_KEY_ID` | No | — | Razorpay public key id. |
-| `RAZORPAY_KEY_SECRET` | No | — | Razorpay secret key. |
-| `RAZORPAY_PRO_AMOUNT` | No | `74900` | Pro plan price in paise (admin UI override tak). |
-| `RAZORPAY_TEAM_AMOUNT` | No | `249900` | Team plan price in paise (admin UI override tak). |
-| `STRIPE_SECRET_KEY` | No | — | Stripe secret (legacy/optional). |
-| `STRIPE_WEBHOOK_SECRET` | No | — | Stripe webhook signing secret (legacy/optional). |
-| `STRIPE_PRICE_PRO` | No | — | Stripe Pro price id (legacy/optional). |
-| `STRIPE_PRICE_TEAM` | No | — | Stripe Team price id (legacy/optional). |
-
-### Seed accounts (only `npm run seed` / `seed:data`)
-
-| Key | Default | Working |
-| --- | --- | --- |
-| `ADMIN_EMAIL` | `admin@shop.com` | Seed admin email (env.js read nahi karta). |
-| `ADMIN_PASSWORD` | `Admin@123` | Seed admin password. |
-| `ADMIN_NAME` | `Admin` | Seed admin display name. |
-| `USER_EMAIL` | `user@shop.com` | Seed demo customer email. |
-| `USER_PASSWORD` | `User@123` | Seed demo customer password. |
-| `USER_NAME` | `Demo User` | Seed demo customer display name. |
-
-### WhatsApp & social links (env)
-
-Yeh storefront contact/social fallbacks hain. **DB admin setting (Admin → Settings) inn env values par priority leta hai**, aur server inhe public `GET /api/catalog/storefront` se expose karta hai.
-
-| Key | Default | Working |
-| --- | --- | --- |
-| `SUPPORT_EMAIL` | `""` | Support contact Pricing page aur Admin overview par dikhta hai. |
-| `WHATSAPP_NUMBER` | `""` | Storefront WhatsApp fallback (E.164 digits, bina `+`; non-digits strip hote hain). Empty = `wa.me` link hide. DB admin setting override karta hai. |
-| `SOCIAL_INSTAGRAM` | `""` | Storefront Instagram link fallback (DB admin setting override). |
-| `SOCIAL_FACEBOOK` | `""` | Storefront Facebook link fallback (DB admin setting override). |
-| `SOCIAL_YOUTUBE` | `""` | Storefront YouTube link fallback (DB admin setting override). |
-| `SOCIAL_TELEGRAM` | `""` | Storefront Telegram link fallback (DB admin setting override). |
-
-### Monitoring
-
-| Key | Default | Working |
-| --- | --- | --- |
-| `SENTRY_DSN` | — | Sentry DSN for error monitoring (optional). |
-
-### Client (Vite) env
-
-| Key | Default | Working |
-| --- | --- | --- |
-| `VITE_API_URL` | relative `"/api"` | Full API base URL (incl. `/api`) jab API doosre origin par ho. Dev me Vite proxy `/api` automatically backend ko bhejta hai, isliye normally zaroorat nahi. |
-| `VITE_WHATSAPP_NUMBER` | — | Last-resort client storefront WhatsApp fallback (digits only) jab tak storefront API resolve na ho; normally server-provided. |
-| `VITE_SUPPORT_EMAIL` | — | Last-resort client storefront support email fallback; normally server-provided. |
-
-Client production env example:
-
-```text
-VITE_API_URL=https://your-backend-domain.com/api
-```
-
-## Auth & OTP Flow (account banta hi OTP ke baad hai)
-
-Register par **account create nahi hota** — pehle ek `PendingSignup` record banta hai, aur **sirf correct OTP verify hone par real `User` banta hai**. Isse MongoDB me junk unverified users accumulate nahi hote.
-
-1. `POST /api/auth/register` name (2-80 chars), email (regex, max 254) aur password (min 8) validate karta hai. Agar verified `User` already exist karta hai to **409**. Warna password hash karke, `crypto.randomInt` se numeric OTP generate karke (SHA-256 hashed) ek `PendingSignup` record upsert karta hai (email, name, passwordHash, otpHash, otpExpires, attempts=0, lastSentAt, expiresAt = now + ~24h). OTP email bhejta hai aur **201 `{ needsVerification: true, email }`** return karta hai — **no token, no user** (client ko OTP verify karna hi padega).
-2. `POST /api/auth/verify-email` email se `PendingSignup` dhoondhta hai: expired OTP reject; **5 galat attempts (`MAX_OTP_ATTEMPTS`) par pending record delete + 429** (brute-force guard, attempts-left report karta hai). Correct OTP par real `User` banta hai (`emailVerified=true`, `usageResetAt=startOfNextMonth`), `PendingSignup` delete hota hai, aur **201 me user + JWT token** milta hai. Race re-check 409 deta hai agar beech me email register ho gaya.
-3. `POST /api/auth/resend-verification` ab **PUBLIC hai** (body `{ email }`, ab auth-gated nahi). Per-email **45s cooldown** (`RESEND_COOLDOWN`), attempts reset, fresh OTP. Unknown email par generic "If that signup exists, a new code was sent." (email known hai ya nahi reveal nahi karta).
-
-`PendingSignup.expiresAt` par **TTL index (expireAfterSeconds: 0)** hai, to abandoned signups MongoDB ~24h me auto-remove kar deta hai. `verifyEmail`/`resendVerification` dono purane-flow unverified `User` records ke liye legacy fallback bhi rakhte hain. **Login** alag hai: credentials check karke user + token + usage deta hai.
-
-## Admin Feature Control
-
-Admin **Admin → Settings → Features** se in feature flags ko toggle kar sakta hai (har flag default `true` = enabled):
-
-`upload`, `askAi`, `analytics`, `billing`, `store`, `workspaces`
-
-- Server par naya `server/src/middleware/requireFeature.js` disabled features ko block karta hai — `requireFeature('askAi')` poore `/api/tutor` router par aur `requireFeature('workspaces')` poore `/api/workspaces` router par lagta hai. Disabled hone par **403 `{ message: 'This feature is currently unavailable.' }`**. Flags `models/Settings.js` (`getAppSettings()` + `resolveFeatures()`) se padhe jaate hain with a 30s in-memory cache; `invalidateFeatureCache()` settings change par cache clear karta hai.
-- Flags publicly `GET /api/catalog/storefront` se expose hote hain aur client-side `useFeatures()` / `useStorefront()` se padhe jaate hain.
-- Disabled features nav se **hide** ho jaate hain, aur frontend par `FeatureProtected` routes "This feature is currently unavailable" dikhate hain.
-
-## Admin Theme Control
-
-Admin **Admin → Settings → Theme** se site-wide default theme set kar sakta hai:
-
-- **Accent colour** — `indigo` / `violet` / `blue` / `emerald` (CSS `[data-accent]` presets, `index.css`).
-- **Default mode** — `light` / `dark`.
-
-`Settings.theme` (`resolveTheme()`) me save hota hai aur `GET /api/catalog/storefront` ke `theme` field se publicly expose hota hai. Frontend `ThemeContext` is default ko apply karta hai — lekin **user ka apna choice (ThemePicker, localStorage) priority** rakhta hai. Matlab admin theme change kare to wo har us user par apply hota hai jisne khud apna look nahi chuna.
-
-## Digital + Physical Product System
-
-Har store product (`Resource`) **digital** ya **physical** ho sakta hai (`productType`, default `digital`).
-
-- **Digital**: file/URL, `downloadLimit`, `downloadExpiryDays`, `version`, `licenseKey`, `instantDownload`. Payment verify hone par hi `downloadToken` + license generate hote hain — **verified payment se pehle download impossible**.
-- **Physical**: `sku`, `stock`, `weightGrams`, `dimensions`, `deliveryCharges`, `codAvailable`, `manageInventory`. Cart checkout par **shipping address** chahiye; admin courier/tracking/status manage karta hai.
-
-**Secure download**: `GET /api/catalog/download/:token` — unguessable token, ownership + verified-payment + downloadEnabled + limit + expiry check; file stream; har attempt **`DownloadLog`** me. Direct file URL kabhi expose nahi.
-
-**Admin**: Products page (Digital/Physical toggle + fields), Orders + **Order Detail** page (enable/disable download, reset count, regenerate token, extend expiry, license, shipping). Purchase par "download ready" email.
-
-New files: `models/Resource.js` (extended), `models/Purchase.js` (extended), `models/DownloadLog.js`, `controllers/marketplaceController.js` + `resourceController.js` (extended), `routes/catalog.js`/`admin.js`, client `pages/admin/AdminOrderDetail.jsx`, `pages/MyDownloads.jsx`, `pages/ResourceDetail.jsx`, `store/Cart.jsx`, `lib/razorpay.js`.
-
-## Academic Handbook PDF
-
-`npm run handbook --prefix server` → **`docs/academic-handbook.pdf`** — ek professional PDF (cover, table of contents with page numbers, programs/universities/semester courses, assignments with difficulty, recommended books Free/Paid, additional resources, footer page numbers). Data `config/academicSample.js` me (expandable), generator `services/handbookPdf.js` (pdfkit). `npm run seed` ab har product ke liye ek real sample PDF GridFS me upload karke attach karta hai, taaki **store downloads actually kaam karein**.
-
-## Dependencies And Their Work
-
-Client dependencies:
-
-| Package | Work |
-| --- | --- |
-| `react`, `react-dom` | UI rendering. |
-| `react-router-dom` | Frontend routes/pages. |
-| `axios` | Backend API calls. |
-| `framer-motion` | Animations. |
-| `react-markdown` | Markdown notes render. |
-| `remark-gfm` | Tables/checklists GitHub markdown support. |
-
-Client dev dependencies:
-
-| Package | Work |
-| --- | --- |
-| `vite`, `@vitejs/plugin-react` | Dev server and production build. |
-| `tailwindcss`, `postcss`, `autoprefixer` | Styling pipeline. |
-| `eslint`, React ESLint plugins | Code linting. |
-
-Server dependencies:
-
-| Package | Work |
-| --- | --- |
-| `express` | API server. |
-| `mongoose` | MongoDB models and queries. |
-| `dotenv` | Loads `.env`. |
-| `cors` | Allows frontend origin. |
-| `helmet` | Security headers. |
-| `express-rate-limit` | API/auth/AI rate limiting. |
-| `jsonwebtoken` | Login tokens. |
-| `bcryptjs` | Password hashing. |
-| `multer` | PDF/DOCX/PPTX/TXT/resource upload handling. |
-| `mammoth` | DOCX text extraction. |
-| `officeparser` | PPTX/Office text extraction. |
-| `pdfkit` | Academic handbook & sample resource PDF generation. |
-| `@google/genai` | Gemini AI calls. |
-| `youtube-transcript` | YouTube transcript fetch. |
-| `nodemailer` | OTP verification/password reset email. |
-| `razorpay` | Razorpay checkout/payment. |
-| `stripe` | Legacy optional Stripe support. |
-
-Server dev dependencies:
-
-| Package | Work |
-| --- | --- |
-| `nodemon` | Auto restart server in dev. |
-| `eslint` | Backend linting. |
-
-## Full App Working
-
-**Store-first journey:**
-
-1. Koi bhi visitor `/store` par notes/papers/books/combos university, degree, course code, exam, topic se browse karta hai (login zaroori nahi).
-2. Search (Landing free-text ya StoreHome University+category), category tiles, "shop by degree" grid, aur strips: Free first, Most downloaded, Just added, Recently viewed, Recommended for you se discovery hoti hai.
-3. Free material instant download; premium item ya cart/combo par checkout — UPI/cards via Razorpay.
-4. Account banane ke liye register → **OTP email verify** → real account ban-ta hai. Khareeda hua material "My downloads" me hamesha rehta hai.
-
-**AI add-ons (dashboard ke andar, bonus free):**
-
-5. Dashboard se user file upload karta hai (PDF, DOCX, PPTX, TXT) ya link/text/YouTube deta hai.
-6. Backend content prepare karta hai (PDF bytes; DOCX/PPTX/TXT text me extract; website text, ya YouTube transcript), Gemini se notes + flashcards generate hote hain, document MongoDB me save hota hai.
-7. User notes read karta hai, listen mode/mind map use karta hai, quiz generate/submit karta hai.
-8. Tutor chat document context me, aur Ask page saare documents se relevant content nikal kar answer deta hai (RAG/lexical retrieval).
-9. Analytics quiz scores, streaks aur study activity dikhata hai.
-
-**Admin:**
-
-10. Admin users, store catalog/resources/combos/orders, content, billing/plans, AI keys/usage, audit logs, rate limits aur **feature toggles** manage karta hai.
-
-## AI Working
-
-- Env keys: `GEMINI_API_KEY` and `GEMINI_API_KEYS`.
-- Admin keys: MongoDB me encrypted save hote hain (`ENCRYPTION_SECRET` encrypt/decrypt karta hai).
-- AI call ke time key pool se least-loaded key choose hoti hai.
-- Key fail/quota/temporary error par next key try hoti hai.
-- Large documents chunking pipeline use kar sakte hain.
-- Gemini output JSON/markdown clean karke app me save hota hai.
-- RAG: `RAG_ENABLED`/`RAG_VECTOR_INDEX` se Atlas vector search; disabled ho to lexical fallback.
-
-## Complete Current Folder Structure - Har File Ka Use
-
-Yeh section current repo scan ke hisaab se hai. Isme root, docs, client, aur server ki har important file ka kaam simple words me diya hai.
-
-### Root And Docs
-
-| File/Folder | Use |
-| --- | --- |
-| `README.md` | Project guide, commands, structure, file working. |
-| `package.json` | Root scripts: install all, run client/server, dev, seed, seed:data, lint. |
-| `package-lock.json` | Root npm dependency lock file. |
-| `.env.example` | Backend/root environment variables ka sample. |
-| `dev.mjs` | Client aur server ko ek command se start karta hai; real URLs print + free port fallback. |
-| `start-dev.bat` | Windows shortcut for dev start. |
-| `render.yaml` | Render deployment blueprint for backend. |
-| `proble.md` | Project notes/problem scratch file. |
-| `docs/VECTOR_SEARCH_SETUP.md` | MongoDB Atlas Vector Search setup, embedding backfill, RAG explanation. |
-| `client/` | React frontend app. |
-| `server/` | Express backend API. |
-
-### Client Root Files
-
-| File | Use |
-| --- | --- |
-| `client/package.json` | Frontend scripts and dependencies. |
-| `client/package-lock.json` | Frontend dependency lock file. |
-| `client/index.html` | Vite HTML entry jahan React app mount hota hai. |
-| `client/vite.config.js` | Vite config, dev server, API proxy. |
-| `client/tailwind.config.js` | Tailwind theme/content config. |
-| `client/postcss.config.js` | Tailwind/autoprefixer CSS pipeline config. |
-| `client/eslint.config.js` | Frontend lint rules. |
-| `client/firebase.json` | Firebase hosting deploy config. |
-| `client/.env.example` | Frontend `VITE_API_URL` sample. |
-| `client/public/favicon.png` | Browser tab icon. |
-| `client/public/manifest.webmanifest` | PWA/install metadata. |
-| `client/public/sw.js` | Service worker/offline install support. |
-
-### Client Entry, API, Config
-
-| File | Use |
-| --- | --- |
-| `client/src/main.jsx` | React root render karta hai; providers app ke around lagte hain. |
-| `client/src/App.jsx` | Saare frontend routes, protected routes, admin/feature route gates. |
-| `client/src/index.css` | Global CSS, Tailwind layers, theme variables, reusable styles. |
-| `client/src/api/client.js` | Axios instance; API base URL set karta hai; auth token headers attach karta hai. |
-| `client/src/config/developer.js` | Developer/admin-facing constants and feature config. |
-| `client/src/config/detailLevel.js` | Notes detail level options. |
-| `client/src/config/languages.js` | Output language options. |
-| `client/src/config/uploadTypes.js` | Allowed upload/resource type config shared with UI. |
-
-### Client Context, Hooks, Lib, Utils
-
-| File | Use |
-| --- | --- |
-| `client/src/context/AuthContext.jsx` | Login user state, token, permissions, auth API helpers. |
-| `client/src/context/CartContext.jsx` | Store cart state and cart actions. |
-| `client/src/context/ConfirmContext.jsx` | Confirm dialog state/actions. |
-| `client/src/context/ThemeContext.jsx` | Theme/color mode state. |
-| `client/src/context/ToastContext.jsx` | Toast notification state. |
-| `client/src/hooks/useSpeech.js` | Browser text-to-speech hook for listen/audio features. |
-| `client/src/lib/razorpay.js` | Loads/opens Razorpay checkout script on frontend. |
-| `client/src/lib/resourceVisuals.js` | Resource visual badge and status helpers. |
-| `client/src/lib/savedResources.js` | Saved items/wishlist localStorage state helpers (`ng_saved_resources`). |
-| `client/src/lib/storeCategories.js` | Store category metadata/helpers (`STORE_CATEGORIES`). |
-| `client/src/lib/storeConfig.js` | Store display/config constants. |
-| `client/src/lib/useStorefront.js` | Storefront data fetching/filtering helpers (features, WhatsApp/social, support email). |
-| `client/src/lib/recentlyViewed.js` | localStorage-only browsing history (`ng_recently_viewed`, max 12); `getRecentlyViewed()`, `recordView()`, `viewedResourceTypes()`. Powers "Recently viewed" + "Recommended for you". No backend/account. |
-| `client/src/utils/objectId.js` | Mongo ObjectId validation/normalization helpers. |
-| `client/src/utils/parseNoteSections.js` | Markdown notes ko sections/headings me split karta hai. |
-| `client/src/utils/printExport.jsx` | Print/export helpers for notes/resources. |
-| `client/src/utils/quota.js` | Plan quota/usage display helpers. |
-| `client/src/utils/sourceMeta.jsx` | Source badges/icons/labels for uploaded/link resources. |
-| `client/src/utils/textClean.js` | Text cleanup and formatting helpers. |
-
-### Client Components
-
-| File | Use |
-| --- | --- |
-| `client/src/components/AdminLayout.jsx` | Admin sidebar/layout wrapper. |
-| `client/src/components/AdminStatCard.jsx` | Admin dashboard stat card. |
-| `client/src/components/AdminTableToolbar.jsx` | Admin table filters/search/actions toolbar. |
-| `client/src/components/AudioPlayer.jsx` | Audio/listen controls. |
-| `client/src/components/AuthShell.jsx` | Login/register/reset layout shell. |
-| `client/src/components/CommandPalette.jsx` | Keyboard command/search palette. |
-| `client/src/components/Credit.jsx` | Credit/usage badge display. |
-| `client/src/components/EmailVerificationBanner.jsx` | Email verification reminder UI. |
-| `client/src/components/ErrorBoundary.jsx` | React component error boundary. |
-| `client/src/components/FlashcardUI.jsx` | Single flashcard display/interactions. |
-| `client/src/components/Flashcards.jsx` | Flashcards list/review/generation UI. |
-| `client/src/components/FormField.jsx` | Reusable input/label/error field. |
-| `client/src/components/GenerationOverlay.jsx` | AI generation loading/progress overlay. |
-| `client/src/components/InstallButton.jsx` | PWA install button. |
-| `client/src/components/Layout.jsx` | Protected app layout; grouped sidebar nav (Workspace/Store/Account/Manage) + 5-item mobile bottom bar. |
-| `client/src/components/Logo.jsx` | App logo component. |
-| `client/src/components/MarkdownContent.jsx` | Markdown renderer for notes/content. |
-| `client/src/components/MarketingShell.jsx` | Public marketing/legal page shell (Landing, Terms, Privacy, Refund). |
-| `client/src/components/MindMap.jsx` | Notes sections ka mind map view. |
-| `client/src/components/NotesReveal.jsx` | Notes reveal/progressive display UI. |
-| `client/src/components/NotesTOC.jsx` | Notes table of contents. |
-| `client/src/components/OnboardingWizard.jsx` | First-login onboarding flow. |
-| `client/src/components/OtpInput.jsx` | OTP code input boxes. |
-| `client/src/components/StoreLayout.jsx` | Public store layout, header/footer, outlet; env-driven WhatsApp/social links. |
-| `client/src/components/TagInput.jsx` | Tags add/remove input. |
-| `client/src/components/ThemePicker.jsx` | Theme selector UI. |
-| `client/src/components/TutorChat.jsx` | AI tutor chat UI. |
-| `client/src/components/icons.jsx` | Shared SVG/icon components. |
-| `client/src/components/motion.jsx` | Shared animation helpers. |
-| `client/src/components/ui.jsx` | Shared buttons, cards, loaders, empty states, skeletons. |
-| `client/src/components/admin/CustomPlanForm.jsx` | Admin custom billing plan form. |
-| `client/src/components/store/ResourceCard.jsx` | Store resource/course card. |
-| `client/src/components/store/ResultsGrid.jsx` | Store search/category grid layout. |
-
-### Client Pages - App/Auth/Legal
-
-| File | Use |
-| --- | --- |
-| `client/src/pages/Landing.jsx` | Store-first public landing/home page. |
-| `client/src/pages/Login.jsx` | Login form. |
-| `client/src/pages/Register.jsx` | Register form (starts OTP signup). |
-| `client/src/pages/VerifyEmail.jsx` | Email/OTP verification page. |
-| `client/src/pages/ForgotPassword.jsx` | Forgot password request page. |
-| `client/src/pages/ResetPassword.jsx` | Reset password page. |
-| `client/src/pages/Dashboard.jsx` | Main user dashboard. |
-| `client/src/pages/Upload.jsx` | File/link upload and AI generation (feature `upload`). |
-| `client/src/pages/DocumentView.jsx` | Single document notes, flashcards, quiz, tutor, mind map. |
-| `client/src/pages/Review.jsx` | Due flashcards review page. |
-| `client/src/pages/Ask.jsx` | Global Ask across user notes/resources (feature `askAi`). |
-| `client/src/pages/QuizView.jsx` | Quiz attempt/results page. |
-| `client/src/pages/Analytics.jsx` | Study analytics and streaks (feature `analytics`). |
-| `client/src/pages/Profile.jsx` | User profile/account settings. |
-| `client/src/pages/Workspaces.jsx` | Workspace list/management (feature `workspaces`). |
-| `client/src/pages/WorkspaceDetail.jsx` | One workspace with documents/resources. |
-| `client/src/pages/Pricing.jsx` | Public pricing/plans page. |
-| `client/src/pages/Checkout.jsx` | Payment checkout page. |
-| `client/src/pages/Billing.jsx` | User billing/subscription + purchase-history section (feature `billing`). |
-| `client/src/pages/ShareView.jsx` | Public shared note view by token. |
-| `client/src/pages/ResourceDetail.jsx` | Store resource detail/download page (records recently-viewed). |
-| `client/src/pages/MyDownloads.jsx` | Purchased/downloadable resources page. |
-| `client/src/pages/Terms.jsx` | Terms page. |
-| `client/src/pages/Privacy.jsx` | Privacy page. |
-| `client/src/pages/Refund.jsx` | Refund & Billing Policy page (MarketingShell); footer-linked. |
-| `client/src/pages/Catalog.jsx` | Older catalog page/redirect support. |
-| `client/src/pages/CourseResources.jsx` | Older course resources view/support. |
-
-### Client Pages - Store
-
-| File | Use |
-| --- | --- |
-| `client/src/pages/store/About.jsx` | Store/about page. |
-| `client/src/pages/store/Cart.jsx` | Shopping cart page. |
-| `client/src/pages/store/ComboDetail.jsx` | Combo detail page. |
-| `client/src/pages/store/CombosList.jsx` | Combos listing page. |
-| `client/src/pages/store/Contact.jsx` | Contact page. |
-| `client/src/pages/store/FAQ.jsx` | FAQ page. |
-| `client/src/pages/store/HowToBuy.jsx` | Buying instructions page. |
-| `client/src/pages/store/StoreCategory.jsx` | Store category listing. |
-| `client/src/pages/store/StoreCourse.jsx` | Course detail page. |
-| `client/src/pages/store/StoreHome.jsx` | Store homepage; search, strips (Recently viewed, Recommended, Free first, Popular, Latest). |
-| `client/src/pages/store/StoreSearch.jsx` | Store search results; sort + "Free only" toolbar (default free-first). |
-| `client/src/pages/store/Support.jsx` | Support page. |
-
-### Client Pages - Admin
-
-| File | Use |
-| --- | --- |
-| `client/src/pages/admin/AdminOverview.jsx` | Admin dashboard overview. |
-| `client/src/pages/admin/AdminUsers.jsx` | Users list/admin user actions. |
-| `client/src/pages/admin/AdminUserDetail.jsx` | Single user detail/admin actions. |
-| `client/src/pages/admin/AdminUsage.jsx` | AI usage/cost/rate analytics (admin only). |
-| `client/src/pages/admin/AdminSettings.jsx` | AI keys, model, limits, app settings, **feature toggles** (admin only). |
-| `client/src/pages/admin/AdminContent.jsx` | Documents/quizzes/chat/share content management. |
-| `client/src/pages/admin/AdminBilling.jsx` | Plans, pricing, payments billing admin (admin only). |
-| `client/src/pages/admin/AdminCatalog.jsx` | Universities/programs/courses catalog admin. |
-| `client/src/pages/admin/AdminResources.jsx` | Store resources admin. |
-| `client/src/pages/admin/AdminCombos.jsx` | Store combo bundles admin. |
-| `client/src/pages/admin/AdminOrders.jsx` | Orders/purchases admin listing. |
-| `client/src/pages/admin/AdminOrderDetail.jsx` | Order detail view & actions (download tokens, expiry, shipping, status). |
-
-### Server Root And Config
-
-| File | Use |
-| --- | --- |
-| `server/package.json` | Backend scripts and dependencies. |
-| `server/package-lock.json` | Backend dependency lock file. |
-| `server/eslint.config.js` | Backend lint rules. |
-| `server/tests/api.test.js` | Backend unit/API helper tests. |
-| `server/src/index.js` | Express app start, middleware, routes, DB connect, inline `/api/health` endpoint. |
-| `server/src/config/academicSample.js` | Sample academic programs, courses, assignments, and books dataset for handbook PDF generation. |
-| `server/src/config/db.js` | MongoDB connection helper. |
-| `server/src/config/detailLevel.js` | Notes detail levels and flashcard count rules. |
-| `server/src/config/env.js` | Env loading, defaults, validation, CORS URLs. |
-| `server/src/config/languages.js` | Supported output languages. |
-| `server/src/config/observability.js` | Request logging and optional monitoring setup. |
-| `server/src/config/permissions.js` | Staff/admin granular permission definitions. |
-| `server/src/config/plans.js` | Plan limits, usage limits, plan summaries. |
-| `server/src/config/sampleDocument.js` | Sample/demo document content. |
-| `server/src/config/uploadTypes.js` | Allowed upload/resource MIME/type config. |
-
-### Server Routes
-
-| File | Use |
-| --- | --- |
-| `server/src/routes/admin.js` | Admin API for users, settings, content, billing, catalog, audit. |
-| `server/src/routes/auth.js` | Register (OTP), login, verify-email, resend-verification (public), password reset, profile routes. |
-| `server/src/routes/billing.js` | Billing status, order creation, payment verify, webhook routes. |
-| `server/src/routes/catalog.js` | Public/admin catalog, courses, resources, combos, storefront, purchases/downloads. |
-| `server/src/routes/documents.js` | Upload/link/text/document/flashcard/share/regenerate routes. |
-| `server/src/routes/quiz.js` | Quiz create/get/submit/analytics routes. |
-| `server/src/routes/share.js` | Public share-token route. |
-| `server/src/routes/tutor.js` | Document + global tutor routes (whole router `requireFeature('askAi')`). |
-| `server/src/routes/workspaces.js` | Workspace CRUD/membership (whole router `requireFeature('workspaces')`). |
-
-### Server Controllers
-
-| File | Use |
-| --- | --- |
-| `server/src/controllers/adminController.js` | Admin dashboard, users, AI keys, settings, content, usage, audit actions. |
-| `server/src/controllers/authController.js` | Register (PendingSignup/OTP), verify-email, resend, login/email/profile/password/account logic. |
-| `server/src/controllers/billingController.js` | Billing config, usage, order, payment verification, portal/webhook logic. |
-| `server/src/controllers/catalogController.js` | Catalog/storefront public data and admin catalog actions. |
-| `server/src/controllers/comboController.js` | Combo bundle create/update/delete/list logic. |
-| `server/src/controllers/documentController.js` | Upload/link/text/list/read/update/share/regenerate/delete document logic. |
-| `server/src/controllers/marketplaceController.js` | Store marketplace resource/course browsing helpers. |
-| `server/src/controllers/quizController.js` | Quiz generation, retrieval, submit, analytics logic. |
-| `server/src/controllers/resourceController.js` | Resource upload/download/admin/public resource logic. |
-| `server/src/controllers/shareController.js` | Public shared document response logic. |
-| `server/src/controllers/tutorController.js` | Tutor/global tutor chat and history logic. |
-| `server/src/controllers/workspaceController.js` | Workspace list/create/update/delete and item organization logic. |
-
-### Server Models
-
-| File | Model → Collection | Use |
-| --- | --- | --- |
-| `server/src/models/AdminAuditLog.js` | `AdminAuditLog` → `adminauditlogs` | Admin action log records. |
-| `server/src/models/ApiUsage.js` | `ApiUsage` → `apiusages` | AI usage, tokens, model, cost-like tracking. |
-| `server/src/models/ChatMessage.js` | `ChatMessage` → `chatmessages` | Tutor/global chat history messages. |
-| `server/src/models/Combo.js` | `Combo` → `combos` | Store combo/bundle model. |
-| `server/src/models/Course.js` | `Course` → `courses` | Course model for catalog/store. |
-| `server/src/models/Document.js` | `Document` → `documents` | Generated notes, flashcards, metadata, share data. |
-| `server/src/models/DocumentChunk.js` | `DocumentChunk` → `documentchunks` | RAG/vector chunks and embeddings. |
-| `server/src/models/PaymentEvent.js` | `PaymentEvent` → `paymentevents` | Razorpay/Stripe payment event records. |
-| `server/src/models/PendingSignup.js` | `PendingSignup` → `pendingsignups` | Unverified signup (email, name, passwordHash, otpHash, otpExpires, attempts, lastSentAt, expiresAt). TTL index auto-removes abandoned signups. Verify par real User banta hai aur yeh delete hota hai. |
-| `server/src/models/Program.js` | `Program` → `programs` | University program model. |
-| `server/src/models/Purchase.js` | `Purchase` → `purchases` | User purchases/download access. |
-| `server/src/models/Quiz.js` | `Quiz` → `quizzes` | Quiz questions/answers/explanations. |
-| `server/src/models/QuizAttempt.js` | `QuizAttempt` → `quizattempts` | Quiz attempt score and selected answers. |
-| `server/src/models/Resource.js` | `Resource` → `resources` | Store/admin resource file metadata. |
-| `server/src/models/Settings.js` | `Settings` → `settings` | Admin settings, encrypted AI keys, limits, **feature flags**, app config. |
-| `server/src/models/StudyActivity.js` | `StudyActivity` → `studyactivities` | Daily activity/streak records. |
-| `server/src/models/University.js` | `University` → `universities` | University/category root model. |
-| `server/src/models/User.js` | `User` → `users` | User account, auth, role, plan, usage, permissions. |
-| `server/src/models/Workspace.js` | `Workspace` → `workspaces` | Workspace/folder organization model. |
-
-> Note: koi bhi model explicit `collection:` set nahi karta, isliye sab collection names Mongoose ke default = lowercased + pluralized model name hain (e.g. `Quiz` → `quizzes`, `University` → `universities`, `ApiUsage` → `apiusages`).
-
-### Server Middleware
-
-| File | Use |
-| --- | --- |
-| `server/src/middleware/aiEnabled.js` | Checks AI availability/settings before AI routes (`requireAiEnabled`). |
-| `server/src/middleware/aiRateLimit.js` | Admin-configurable AI rate limiting. |
-| `server/src/middleware/auth.js` | JWT auth, admin/staff/permission guards. |
-| `server/src/middleware/authRateLimit.js` | Login/register/password reset rate limits. |
-| `server/src/middleware/errorHandler.js` | 404 and central error response handler. |
-| `server/src/middleware/quota.js` | Plan quota checks before expensive actions. |
-| `server/src/middleware/requireFeature.js` | `requireFeature(name)` guard; admin-disabled feature par 403 "This feature is currently unavailable." 30s cache + `invalidateFeatureCache()`. |
-| `server/src/middleware/upload.js` | User study document upload handling/validation. |
-| `server/src/middleware/uploadResource.js` | Store/admin resource upload handling/validation. |
-
-### Server Services
-
-| File | Use |
-| --- | --- |
-| `server/src/services/adminAudit.js` | Writes admin audit log entries. |
-| `server/src/services/billingPricing.js` | Pricing/plan amount helpers from settings/env. |
-| `server/src/services/documentGeneration.js` | Upload/link generation support and streaming helpers. |
-| `server/src/services/email.js` | OTP verification and password reset email sending. |
-| `server/src/services/fileExtractor.js` | Extracts text from uploaded files. |
-| `server/src/services/fileStorage.js` | Resource/file storage paths and file lifecycle helpers. |
-| `server/src/services/gemini.js` | Gemini prompts/calls for notes, flashcards, quiz, tutor, embeddings. |
-| `server/src/services/geminiHelpers.js` | Gemini JSON parse, retry, fallback, error classification helpers. |
-| `server/src/services/generationOrchestrator.js` | Coordinates multi-step AI generation and retries. |
-| `server/src/services/keyBalancer.js` | Chooses best Gemini key and tracks key load/failures. |
-| `server/src/services/keyCrypto.js` | Encrypts/decrypts admin-saved API keys. |
-| `server/src/services/linkExtractor.js` | Extracts website text and YouTube transcripts. |
-| `server/src/services/planCatalog.js` | Plan catalog and admin plan helpers. |
-| `server/src/services/planExpiry.js` | Plan expiry/downgrade helper logic. |
-| `server/src/services/rag.js` | RAG chunk embedding, vector/lexical retrieval, source context. |
-| `server/src/services/razorpay.js` | Razorpay order/payment helper functions. |
-| `server/src/services/retrieval.js` | Cross-document retrieval for Ask/tutor context. |
-| `server/src/services/spacedRepetition.js` | Flashcard review scheduling. |
-| `server/src/services/stripe.js` | Legacy optional Stripe helpers. |
-| `server/src/services/studyStreak.js` | Daily study activity and streak calculations. |
-| `server/src/services/workspaceAccess.js` | Workspace permission/access helper logic. |
-
-### Server Utils And Scripts
-
-| File | Use |
-| --- | --- |
-| `server/src/utils/dateKey.js` | Local date keys for streak/activity grouping. |
-| `server/src/utils/documentTags.js` | Document tag cleanup/normalization. |
-| `server/src/utils/notesChunk.js` | Large notes chunking/merging helpers. |
-| `server/src/utils/objectId.js` | Mongo ObjectId validation helpers. |
-| `server/src/utils/parseNoteSections.js` | Markdown notes section parser. |
-| `server/src/utils/textClean.js` | Text cleanup/normalization helpers. |
-| `server/src/scripts/seedData.js` | Seed admin/demo user (uses `ADMIN_*`/`USER_*`) and initial catalog/demo data. |
-| `server/src/scripts/embedBackfill.js` | Creates embeddings for existing documents/resources for vector RAG. |
-
-## Frontend Routes
-
-| Route | Access | Page/Work |
-| --- | --- | --- |
-| `/` | Public | Home: logged-in users `/app` par redirect, warna Landing. |
-| `/pricing` | Public | Pricing page. |
-| `/checkout` | Auth | Protected checkout (login + verified email). |
-| `/terms` | Public | Terms. |
-| `/privacy` | Public | Privacy. |
-| `/refund` | Public | Refund & Billing Policy. |
-| `/share/:token` | Public | Read-only shared document. |
-| `/verify-email` | Public | Email/OTP verification (reads `?email=`). |
-| `/login` | Public | Login (authed users redirect). |
-| `/register` | Public | Register (starts OTP signup). |
-| `/forgot-password` | Public | Forgot password. |
-| `/reset-password` | Public | Reset password from token. |
-| `/app` | Auth | Dashboard. |
-| `/upload` | Auth | Upload PDF/link/text (feature `upload`). |
-| `/review` | Auth | Flashcard review. |
-| `/ask` | Auth | Cross-document AI tutor (feature `askAi`). |
-| `/document/:id` | Auth | Document details. |
-| `/quiz/:id` | Auth | Quiz page. |
-| `/analytics` | Auth | Analytics (feature `analytics`). |
-| `/workspaces` | Auth | Workspaces list (feature `workspaces`). |
-| `/workspaces/:id` | Auth | Workspace detail (feature `workspaces`). |
-| `/profile` | Auth | Profile. |
-| `/billing` | Auth | User billing (feature `billing`). |
-| `/catalog` | Public | Legacy redirect → `/store`. |
-| `/catalog/courses/:id` | Public | Legacy redirect → `/store`. |
-| `/my-downloads` | Auth | Purchased/downloaded resources. |
-| `/store` | Public | Store home (StoreLayout outlet). |
-| `/store/search` | Public | Store search results. |
-| `/store/cart` | Public | Cart. |
-| `/store/combos` | Public | Combos list. |
-| `/store/combos/:id` | Public | Combo detail. |
-| `/store/course/:id` | Public | Course detail. |
-| `/store/how-to-buy` | Public | Buying guide. |
-| `/store/:category` | Public | Store category page. |
-| `/resources/:id` | Public | Resource detail. |
-| `/about` | Public | About page. |
-| `/faq` | Public | FAQ page. |
-| `/contact` | Public | Contact page. |
-| `/support` | Public | Support page. |
-| `/admin` | Admin/Staff | Admin shell (index = AdminOverview). |
-| `/admin/usage` | Admin | Usage & cost analytics (admin only). |
-| `/admin/users` | Admin/Staff | Users list. |
-| `/admin/users/:id` | Admin/Staff | User detail. |
-| `/admin/catalog` | Admin | Redirect → `/admin/catalog/universities`. |
-| `/admin/catalog/:section` | Admin | Catalog management (perm `manage_catalog`). |
-| `/admin/resources` | Admin | Resource management (perm `manage_resources`). |
-| `/admin/combos` | Admin | Combos management (perm `manage_combos`). |
-| `/admin/orders` | Admin | Orders management (perm `manage_orders`). |
-| `/admin/content` | Admin | Redirect → `/admin/content/materials`. |
-| `/admin/content/:section` | Admin/Staff | Content moderation (documents/quizzes/chat/shares). |
-| `/admin/billing` | Admin | Redirect → `/admin/billing/pricing`. |
-| `/admin/billing/:section` | Admin | Billing/pricing/plans (admin only). |
-| `/admin/settings` | Admin | Redirect → `/admin/settings/keys`. |
-| `/admin/settings/:section` | Admin | System settings, API keys, **feature toggles** (admin only). |
-| `*` | Public | 404 Not Found. |
-
-## Backend API Routes
-
-Health:
-
-- `GET /api/health` — server + DB connection status (inline in `index.js`).
-
-Auth:
-
-- `POST /api/auth/register` — OTP signup; creates `PendingSignup`, returns `{ needsVerification, email }` (no token, no user).
-- `POST /api/auth/login`
-- `POST /api/auth/verify-email` — verify OTP, creates real `User`, returns user + token.
-- `POST /api/auth/resend-verification` — **PUBLIC** (body `{ email }`), 45s cooldown.
-- `POST /api/auth/forgot-password`
-- `POST /api/auth/reset-password`
-- `GET /api/auth/me`
-- `POST /api/auth/onboarding/complete`
-- `PUT /api/auth/profile`
-- `PUT /api/auth/password`
-- `DELETE /api/auth/account`
-
-Documents (whole router `requireAuth`; AI ops add `requireAiEnabled` + AI rate-limit; create routes add `requireQuota('documents')`):
-
-- `GET /api/documents/review/due`
-- `GET /api/documents/folders/list`
-- `POST /api/documents/upload` and `/upload/stream`
-- `POST /api/documents/link` and `/link/stream`
-- `POST /api/documents/text` and `/text/stream`
-- `POST /api/documents/sample`
-- `GET /api/documents`
-- `GET /api/documents/:id`
-- `PATCH /api/documents/:id/meta`
-- `PATCH /api/documents/:id/workspace`
-- `POST /api/documents/:id/share`
-- `POST /api/documents/:id/flashcards/generate`
-- `DELETE /api/documents/:id/flashcards`
-- `PATCH /api/documents/:id/flashcards/:cardId`
-- `DELETE /api/documents/:id/flashcards/:cardId`
-- `POST /api/documents/:id/flashcards/:cardId/rate`
-- `POST /api/documents/:id/regenerate`
-- `DELETE /api/documents/:id`
-
-Quiz (whole router `requireAuth`; create gated by `requireAiEnabled` + AI rate-limit + `requireQuota('quizzes')`):
-
-- `GET /api/quiz/analytics/overview`
-- `POST /api/quiz/document/:documentId`
-- `GET /api/quiz/:id`
-- `POST /api/quiz/:id/submit`
-
-Tutor (whole router `requireFeature('askAi')` + `requireAuth`; chat adds AI gates + `requireQuota('tutorMessages')`):
-
-- `GET /api/tutor/global/history`
-- `DELETE /api/tutor/global/history`
-- `POST /api/tutor/global`
-- `GET /api/tutor/:documentId/history`
-- `DELETE /api/tutor/:documentId/history`
-- `POST /api/tutor/:documentId`
-
-Workspaces (whole router `requireAuth` + `requireFeature('workspaces')`):
-
-- `POST /api/workspaces` (create), `GET /api/workspaces` (list), `POST /api/workspaces/join`
-- `GET|PATCH|DELETE /api/workspaces/:id`, `POST /api/workspaces/:id/leave`, `POST /api/workspaces/:id/regenerate-code`
-- `DELETE /api/workspaces/:id/members/:userId`, `GET /api/workspaces/:id/documents`
-
-Catalog/store:
-
-- Public browse (no auth): `GET /api/catalog/storefront`, `/universities`, `/universities/:id/programs`, `/programs/flat`, `/programs/:id/courses`, `/resources` (search; supports `sort=popular|latest|price_low|price_high|free_first` and `price=free|paid`), `/combos`, `/combos/:id`, `/resources/:id`.
-- Marketplace (auth): `POST /api/catalog/resources/order`, `/resources/verify`, `/cart/order`, `/cart/verify`, `GET /api/catalog/me/purchases`, `GET /api/catalog/resources/:id/download`.
-
-Billing:
-
-- Public: `GET /api/billing/public-config`, `POST /api/billing/webhook` (Stripe; raw body before JSON parser).
-- Auth: `GET /api/billing/status`, `GET /api/billing/usage`, `POST /api/billing/create-order`, `POST /api/billing/verify-payment`, `POST /api/billing/portal`.
-
-Share:
-
-- `GET /api/share/:token` — public read-only shared document.
-
-Admin (`/api/admin/...`, whole router `requireAuth` + per-route role/permission gates): stats, users, billing/pricing/plans, settings, API keys, models, content moderation, usage, audit logs, plus `manage_catalog`/`manage_resources`/`manage_combos`/`manage_orders` permission routes.
-
-## Database Collections
-
-- `users`
-- `pendingsignups` (unverified OTP signups; TTL auto-cleanup)
-- `documents`
-- `documentchunks` (RAG vector/lexical chunks)
-- `quizzes`
-- `quizattempts`
-- `chatmessages`
-- `studyactivities`
-- `workspaces`
-- `settings` (includes feature flags + encrypted AI keys)
-- `apiusages`
-- `paymentevents`
-- `adminauditlogs`
-- `universities`
-- `programs`
-- `courses`
-- `resources`
-- `combos`
-- `purchases`
-
-## Security
-
-- Passwords bcrypt se hash hote hain.
-- JWT sessions use hote hain.
-- Signup OTP-verified hai: account sirf OTP verify hone par banta hai (unverified junk DB me nahi rehta; TTL auto-cleanup).
-- OTP `crypto.randomInt` se, hashed store hota hai; 5 wrong attempts par signup discard; resend 45s cooldown.
-- Admin routes role/permission-protected hain; feature flags disabled features ko block karte hain.
-- Helmet security headers enabled hain.
-- CORS only allowed frontend origins (`CLIENT_URL`) ko allow karta hai.
-- Auth/API/AI rate limits hain.
-- Plan quota middleware hai.
-- Upload validation (study docs aur store resources dono) hai.
-- Admin saved Gemini keys encrypted hain (`ENCRYPTION_SECRET`).
-- Central error handler use hota hai.
-
-## Razorpay Test Payment
-
-UPI:
-
-```text
-success@razorpay
-failure@razorpay
-```
-
-Cards:
-
-| Network | Card |
-| --- | --- |
-| Visa | `4111 1111 1111 1111` |
-| Mastercard | `5267 3181 8797 5449` |
-
-Expiry future date, CVV koi bhi 3 digits.
-
-## Common Problems
-
-Port busy (local .env ports — 5001 backend / 3000 frontend in this setup; defaults are 5000/5173 with no .env):
-
-```powershell
+# Windows
+netstat -ano | findstr ":5000"
 netstat -ano | findstr ":5001"
 taskkill /PID <PID> /F
 ```
 
-`dev.mjs` busy port par next free port pick karke real URL print kar deta hai.
+### "This feature is currently unavailable"
+- Log into the **Admin Panel** (`/admin`).
+- Navigate to **Settings → Features**.
+- Ensure the corresponding feature flag (`upload`, `askAi`, `analytics`, `billing`, `store`, or `workspaces`) is toggled **ON**.
 
-MongoDB issue:
+### Emails / OTP Not Arriving
+- Verify your SMTP settings (`SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`) in `.env`.
+- If using Gmail, generate an **App Password** from Google Account Security settings.
+- If deployed on hosting providers blocking port 587/465 (e.g. Render free tier), configure `BREVO_API_KEY` in `.env` for direct HTTP email delivery.
 
-- `MONGO_URI` check karein (placeholder na ho).
-- Atlas Network Access me apna IP allow karein.
-- Local MongoDB use kar rahe hain to service running honi chahiye.
+### MongoDB Atlas Connection Issues
+- Ensure `MONGO_URI` in `.env` is correctly formatted and does not contain `<user>` or `<password>` placeholders.
+- In MongoDB Atlas, go to **Network Access** and verify that your current IP address (or `0.0.0.0/0` for production) is added to the IP Access List.
 
-Gemini issue:
+---
 
-- `GEMINI_API_KEY` valid rakhein (ya admin UI me set karein).
-- Admin panel me key test karein.
-- Quota exceed ho to wait karein ya different project/account key use karein.
+## Deployment Guide
 
-Email/OTP issue:
+### Backend Deployment (e.g. Render)
+1. Link your repository to **Render** and create a new **Web Service**.
+2. Select **Root Directory**: `server`.
+3. Set **Build Command**: `npm install`.
+4. Set **Start Command**: `npm start`.
+5. Add all required environment variables in the Render Dashboard (`NODE_ENV=production`, `MONGO_URI`, `JWT_SECRET`, `ENCRYPTION_SECRET`, `GEMINI_API_KEY`, etc.).
 
-- SMTP details check karein (`SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM`/`EMAIL_FROM`).
-- Gmail ke liye app password use karein.
-- OTP nahi aaya to Resend use karein (45s cooldown); abandoned signup ~24h me auto-expire ho jata hai.
+### Frontend Deployment (e.g. Firebase Hosting / Vercel)
+1. Configure client environment variable:
+   ```text
+   VITE_API_URL=https://your-backend-domain.com/api
+   ```
+2. Build optimized static assets:
+   ```bash
+   npm run build --prefix client
+   ```
+3. Deploy to Firebase:
+   ```bash
+   npm run deploy --prefix client
+   ```
 
-"This feature is currently unavailable":
+---
 
-- Admin → Settings → Features me wo flag enable karein (upload/askAi/analytics/billing/store/workspaces).
+## License
 
-Admin issue:
-
-- `npm run seed` run karein.
-- Admin account se login karein.
-
-Frontend API issue:
-
-- Backend running hai ya nahi check karein.
-- `CLIENT_URL` correct hai ya nahi check karein.
-- Production me `VITE_API_URL` set karein.
-
-## Deployment
-
-Backend on Render:
-
-- Config file: `render.yaml`
-- Root dir: `server`
-- Build: `npm install`
-- Start: `npm start`
-- Secrets Render dashboard me set karein.
-
-Frontend on Firebase:
-
-```bash
-npm run build --prefix client
-npm run deploy --prefix client
-```
-
-Production frontend env:
-
-```text
-VITE_API_URL=https://your-backend-domain.com/api
-```
-
-## First Time Setup Checklist
-
-1. Node.js 18+ install karein.
-2. MongoDB Atlas cluster ready karein.
-3. Gemini API key ready karein (optional; admin UI me bhi set ho sakti hai).
-4. `.env.example` copy karke `.env` banayein.
-5. `MONGO_URI`, `JWT_SECRET`, `ENCRYPTION_SECRET`, `GEMINI_API_KEY` fill karein; OTP ke liye SMTP set karein.
-6. `npm run install:all` run karein.
-7. `npm run seed` run karein (alias `npm run seed:data` same hi script hai — users AUR catalog/demo data dono seed karta hai).
-8. `npm run dev` run karein.
-9. Terminal me printed frontend URL open karein.
-10. Admin login karke AI key/settings/feature toggles test karein.
-
-## Tests
-
-Server tests cover:
-
-- Plan limits and usage summary.
-- Spaced repetition.
-- Gemini error/failover/model fallback helpers.
-- Detail level and flashcard count helpers.
-- Large notes chunking.
-- Markdown note section parsing.
-- JSON extraction helpers.
-- Date/streak helpers.
-- Key balancer.
-- Generation retry helper.
-- Cross-document retrieval.
-
-Run:
-
-```bash
-npm test --prefix server
-```
-
-## Short Flow
-
-```text
-Store (public): browse notes/papers/books/combos by university/degree/course/exam/topic
-  -> Free download instantly, ya cart/combo -> Razorpay (UPI/cards) -> My downloads
-  -> Register -> OTP email verify -> real account banta hai
-  -> Dashboard AI add-ons (bonus, free): Upload PDF/link/text
-      -> Backend extracts content -> Gemini notes/flashcards/quiz/tutor -> MongoDB
-      -> Ask AI, mind map, listen mode, analytics/streaks
-  -> Admin: store catalog/resources/combos/orders, users, billing, usage, AI keys, feature toggles
-```
+This project is licensed under the [MIT License](LICENSE).

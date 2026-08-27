@@ -12,7 +12,7 @@ import { STORE_CATEGORIES } from "../lib/storeCategories.js";
 import { STORE_CONFIG, whatsappLink } from "../lib/storeConfig.js";
 import { useStorefront } from "../lib/useStorefront.js";
 import {
-  IconSearch, IconCart, IconMenu, IconX, IconChat, IconUser, IconDownload, IconHome,
+  IconSearch, IconCart, IconMenu, IconX, IconChat, IconUser, IconDownload, IconHome, IconMail, IconGithub, IconCheck,
 } from "./icons.jsx";
 
 const NAV = [
@@ -217,7 +217,7 @@ export default function StoreLayout() {
       </DrawerPanel>
 
       {/* Page content — keyed on pathname so each route fades/slides up on navigation. */}
-      <main id="main-content" className="mx-auto max-w-7xl px-4 py-4 sm:py-6">
+      <main id="main-content" className="mx-auto max-w-7xl px-4 pb-6 pt-1 sm:pt-2">
         <PageTransition key={location.pathname}>
           <Outlet />
         </PageTransition>
@@ -238,18 +238,30 @@ export default function StoreLayout() {
                 India’s premier study material store &amp; AI study assistant. Download verified solved assignments, question papers, notes &amp; interactive AI tutor.
               </p>
 
-              {/* Creator Badge Box */}
-              <div className="rounded-2xl border border-line bg-canvas/60 p-4 space-y-1.5 max-w-sm shadow-soft">
-                <div className="flex items-center justify-between text-xs font-semibold text-ink">
-                  <span>Author: <strong className="text-store-600 dark:text-store-400 font-bold">Mohd Zaid</strong></span>
-                  <span className="inline-flex items-center gap-1 rounded-full bg-store-100 px-2.5 py-0.5 text-[10px] font-bold text-store-700 dark:bg-store-950 dark:text-store-300">Creator</span>
+              {/* Ultra-Premium Creator Pill */}
+              <div className="group relative inline-flex items-center gap-3 rounded-full border border-line bg-surface/50 p-1.5 pr-5 shadow-sm backdrop-blur-md transition-all duration-300 hover:-translate-y-1 hover:border-store-300 hover:bg-surface hover:shadow-xl hover:shadow-store-500/10">
+                {/* Avatar with hover glow */}
+                <div className="relative flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-store-500 to-store-700 text-white shadow-inner">
+                  <div className="absolute inset-0 rounded-full bg-store-500 opacity-0 blur transition-opacity duration-500 group-hover:opacity-50"></div>
+                  <span className="relative z-10 font-display font-bold tracking-wide">MZ</span>
                 </div>
-                <p className="text-xs text-muted">
-                  Contact: <a href="mailto:zaidm1323@gmail.com" className="text-ink font-medium hover:text-store-600 underline">zaidm1323@gmail.com</a>
-                </p>
-                <p className="text-xs text-muted">
-                  GitHub: <a href="https://github.com/zaid154" target="_blank" rel="noreferrer" className="text-ink font-medium hover:text-store-600 underline">github.com/zaid154</a>
-                </p>
+                {/* Info block */}
+                <div className="flex flex-col pr-2">
+                  <span className="text-[9px] font-bold uppercase tracking-widest text-muted">Created By</span>
+                  <span className="flex items-center gap-1 font-display text-sm font-extrabold text-ink">
+                    <span className="bg-gradient-to-r from-ink to-muted bg-clip-text text-transparent transition-all duration-300 group-hover:from-store-600 group-hover:to-store-400">Mohd Zaid</span>
+                    <IconCheck width={14} height={14} className="text-emerald-500" />
+                  </span>
+                </div>
+                {/* Social Buttons */}
+                <div className="ml-1 flex items-center gap-2 border-l border-line/60 pl-3">
+                  <a href="mailto:zaidm1323@gmail.com" className="grid h-8 w-8 place-items-center rounded-full bg-canvas text-muted transition-all duration-200 hover:scale-110 hover:bg-store-50 hover:text-store-600 dark:hover:bg-store-900/50" title="Email Mohd Zaid">
+                    <IconMail width={14} height={14} />
+                  </a>
+                  <a href="https://github.com/zaid154" target="_blank" rel="noreferrer" className="grid h-8 w-8 place-items-center rounded-full bg-canvas text-muted transition-all duration-200 hover:scale-110 hover:bg-store-50 hover:text-store-600 dark:hover:bg-store-900/50" title="GitHub Profile">
+                    <IconGithub width={14} height={14} />
+                  </a>
+                </div>
               </div>
 
               {store.whatsappNumber && (

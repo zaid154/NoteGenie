@@ -107,37 +107,39 @@ export default function ResourceCard({ r }) {
         {displayTitle(r.title)}
       </p>
 
-      {/* Trust row */}
-      {(r.downloadCount > 0 || r.pages || sizeMb) && (
-        <div className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-muted">
-          {r.downloadCount > 0 && (
-            <span className="inline-flex items-center gap-1 tabular-nums">
-              <IconDownload width={11} height={11} /> {r.downloadCount.toLocaleString("en-IN")}
+      <div className="mt-auto flex flex-col justify-end">
+        {/* Trust row */}
+        {(r.downloadCount > 0 || r.pages || sizeMb) && (
+          <div className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-muted">
+            {r.downloadCount > 0 && (
+              <span className="inline-flex items-center gap-1 tabular-nums">
+                <IconDownload width={11} height={11} /> {r.downloadCount.toLocaleString("en-IN")}
+              </span>
+            )}
+            {r.pages ? <span>• {r.pages} pgs</span> : null}
+            {sizeMb ? <span>• {sizeMb} MB</span> : null}
+          </div>
+        )}
+
+        <div className="mt-3 flex items-center justify-between border-t border-line/60 pt-2.5">
+          <span className="text-base font-bold tabular-nums text-ink">
+            {r.isPaid ? rupees(r.price) : <span className="text-emerald-600 dark:text-emerald-400 font-bold">Free</span>}
+          </span>
+          {r.isPaid ? (
+            <button
+              type="button"
+              onClick={addToCart}
+              disabled={inCart}
+              className={inCart ? "store-pill text-xs" : "btn-primary px-3 py-1 text-xs"}
+            >
+              {inCart ? <><IconCheck width={12} height={12} /> In cart</> : <><IconCart width={12} height={12} /> Add</>}
+            </button>
+          ) : (
+            <span className="store-pill text-xs">
+              <IconDownload width={12} height={12} /> Instant
             </span>
           )}
-          {r.pages ? <span>• {r.pages} pgs</span> : null}
-          {sizeMb ? <span>• {sizeMb} MB</span> : null}
         </div>
-      )}
-
-      <div className="mt-3 flex items-center justify-between border-t border-line/60 pt-2.5">
-        <span className="text-base font-bold tabular-nums text-ink">
-          {r.isPaid ? rupees(r.price) : <span className="text-emerald-600 dark:text-emerald-400 font-bold">Free</span>}
-        </span>
-        {r.isPaid ? (
-          <button
-            type="button"
-            onClick={addToCart}
-            disabled={inCart}
-            className={inCart ? "store-pill text-xs" : "btn-primary px-3 py-1 text-xs"}
-          >
-            {inCart ? <><IconCheck width={12} height={12} /> In cart</> : <><IconCart width={12} height={12} /> Add</>}
-          </button>
-        ) : (
-          <span className="store-pill text-xs">
-            <IconDownload width={12} height={12} /> Instant
-          </span>
-        )}
       </div>
     </Link>
   );

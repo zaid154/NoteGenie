@@ -3,11 +3,11 @@
 // FLOW: App.jsx route renders this page (Privacy). Values usually come from AuthContext, route params, local state, and api/client.js calls; processed state is shown through components and user actions are sent back to backend APIs.
 
 import { Link } from "react-router-dom";
-import MarketingShell from "../components/MarketingShell.jsx";
+// No MarketingShell
 
 export default function Privacy() {
   return (
-    <MarketingShell backTo="/" backLabel="Home">
+    <div className="mx-auto max-w-4xl px-5 py-6">
       <article className="prose prose-slate mx-auto max-w-3xl dark:prose-invert">
         <h1>Privacy Policy</h1>
         <p>Last updated: June 2026</p>
@@ -35,7 +35,7 @@ export default function Privacy() {
           </Link>
         </p>
       </article>
-    </MarketingShell>
+    </div>
   );
 }
 

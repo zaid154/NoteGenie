@@ -13,7 +13,7 @@ import ResourceCard from "../../components/store/ResourceCard.jsx";
 import { STORE_CATEGORIES, ALL_STORE_CATEGORIES } from "../../lib/storeCategories.js";
 import {
   IconSearch, IconCheck, IconChat, IconChevronRight,
-  IconDownload, IconFileText, IconCards, IconSparkles, IconShield,
+  IconDownload, IconFileText, IconCards, IconSparkles, IconShield, IconDoc, IconBook,
 } from "../../components/icons.jsx";
 import { whatsappLink } from "../../lib/storeConfig.js";
 import { useStorefront } from "../../lib/useStorefront.js";
@@ -224,10 +224,15 @@ export default function StoreHome() {
         <div className="relative z-10 grid items-center gap-8 lg:grid-cols-[1.1fr_0.9fr]">
           {/* Left: headline + search */}
           <motion.div {...heroLeft}>
-            <span className="inline-flex items-center gap-1.5 text-sm font-medium text-store-700">
-              <IconSparkles width={13} height={13} className="text-store-600" />
-              Premium free solved assignments, exam papers & guides for IGNOU & distance learning – curated by experts.
-            </span>
+            {/* Premium Hero Label */}
+            <div className="mb-4 inline-flex max-w-full items-start gap-2.5 rounded-2xl border border-store-200/60 bg-white/60 p-2 pr-4 shadow-sm backdrop-blur-md transition-all hover:border-store-300 hover:bg-white/80 hover:shadow">
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-store-500 to-store-700 text-white shadow-inner">
+                <IconSparkles width={14} height={14} className="animate-pulse" />
+              </div>
+              <p className="pt-1 sm:pt-1.5 text-xs sm:text-[13px] font-medium leading-relaxed text-store-800">
+                <span className="font-bold text-store-700">Premium free</span> solved assignments, exam papers & guides for IGNOU & distance learning – <span className="bg-gradient-to-r from-store-600 to-store-400 bg-clip-text font-bold text-transparent">curated by experts.</span>
+              </p>
+            </div>
             <h1 className="mt-3 text-2xl font-bold tracking-tight text-ink sm:text-3xl">
               {store.heroTitle || "Solved assignments, question papers & books — instantly."}
             </h1>
@@ -254,15 +259,43 @@ export default function StoreHome() {
             </ul>
           </motion.div>
 
-          {/* Right: product preview mockup */}
-          <motion.div className="hidden lg:block" {...heroRight}>
-            <div className="rounded-lg border border-store-200 bg-white p-5 shadow-sm">
-              <p className="text-sm font-semibold text-ink">What you can find</p>
-              <ul className="mt-3 space-y-3 text-sm text-muted">
-                <li>• Solved assignments</li>
-                <li>• Question papers and notes</li>
-                <li>• Help books and projects</li>
+          {/* Right: Feature Highlights Card */}
+          <motion.div className="hidden lg:block relative" {...heroRight}>
+            <div className="relative overflow-hidden rounded-2xl border border-store-200/80 bg-white p-6 shadow-[0_8px_30px_rgb(0,0,0,0.04)] transition-all duration-300 hover:-translate-y-1 hover:shadow-[0_8px_30px_rgb(0,0,0,0.08)]">
+              {/* Decorative top gradient line */}
+              <div className="absolute left-0 top-0 h-1.5 w-full bg-gradient-to-r from-store-400 via-store-500 to-store-600"></div>
+              
+              <div className="flex items-center gap-2 mb-6 mt-1">
+                <div className="flex h-8 w-8 items-center justify-center rounded-full bg-store-50 text-store-600">
+                  <IconSparkles width={14} height={14} />
+                </div>
+                <h3 className="text-[17px] font-display font-bold text-ink tracking-tight">What you can find</h3>
+              </div>
+              
+              <ul className="space-y-4">
+                <li className="flex items-center gap-3.5 group">
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] bg-gradient-to-br from-indigo-50 to-white border border-indigo-100/50 text-indigo-600 shadow-sm transition-transform duration-300 group-hover:scale-110 group-hover:shadow-indigo-500/20">
+                    <IconFileText width={18} height={18} />
+                  </div>
+                  <span className="font-semibold text-[15px] text-slate-700 transition-colors duration-300 group-hover:text-indigo-700">Solved assignments</span>
+                </li>
+                
+                <li className="flex items-center gap-3.5 group">
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] bg-gradient-to-br from-emerald-50 to-white border border-emerald-100/50 text-emerald-600 shadow-sm transition-transform duration-300 group-hover:scale-110 group-hover:shadow-emerald-500/20">
+                    <IconDoc width={18} height={18} />
+                  </div>
+                  <span className="font-semibold text-[15px] text-slate-700 transition-colors duration-300 group-hover:text-emerald-700">Question papers & notes</span>
+                </li>
+                
+                <li className="flex items-center gap-3.5 group">
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] bg-gradient-to-br from-amber-50 to-white border border-amber-100/50 text-amber-600 shadow-sm transition-transform duration-300 group-hover:scale-110 group-hover:shadow-amber-500/20">
+                    <IconBook width={18} height={18} />
+                  </div>
+                  <span className="font-semibold text-[15px] text-slate-700 transition-colors duration-300 group-hover:text-amber-700">Help books & projects</span>
+                </li>
               </ul>
+              {/* Background glowing orb */}
+              <div className="absolute -bottom-10 -right-10 h-32 w-32 rounded-full bg-store-400/10 blur-2xl"></div>
             </div>
           </motion.div>
         </div>

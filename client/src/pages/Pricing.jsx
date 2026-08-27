@@ -12,7 +12,7 @@ import { useAuth } from "../context/AuthContext.jsx";
 
 import { Alert, Spinner, Badge, PlanCardSkeleton } from "../components/ui.jsx";
 
-import MarketingShell from "../components/MarketingShell.jsx";
+// No MarketingShell import
 
 import { StaggerContainer, StaggerItem, ScrollReveal } from "../components/motion.jsx";
 
@@ -183,28 +183,7 @@ export default function Pricing() {
 
 
   return (
-
-    <MarketingShell
-
-      backTo="/"
-
-      backLabel="Home"
-
-      extraHeader={
-
-        user ? (
-
-          <Link to="/app" className="btn-ghost hidden sm:inline-flex text-sm">
-
-            Library
-
-          </Link>
-
-        ) : null
-
-      }
-
-    >
+    <div className="relative pt-4 pb-20 mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
 
       <div className="text-center">
 
@@ -244,7 +223,7 @@ export default function Pricing() {
 
       {searchParams.get("canceled") && (
 
-        <div className="mt-6">
+        <div className="mt-6 mx-auto max-w-lg">
 
           <Alert type="info">Payment was canceled. No charges were made.</Alert>
 
@@ -254,7 +233,7 @@ export default function Pricing() {
 
       {!configLoading && !configured && (
 
-        <div className="mt-6">
+        <div className="mt-6 mx-auto max-w-lg">
 
           <Alert type="warning">
 
@@ -294,7 +273,7 @@ export default function Pricing() {
 
           Questions?{" "}
 
-          <a href={`mailto:${supportEmail}`} className="font-medium text-accent-600 underline dark:text-accent-400">
+          <a href={`mailto:${supportEmail}`} className="font-medium text-store-600 underline dark:text-store-400">
 
             {supportEmail}
 
@@ -306,7 +285,7 @@ export default function Pricing() {
 
       {error && (
 
-        <div className="mt-6">
+        <div className="mt-6 mx-auto max-w-lg">
 
           <Alert>{error}</Alert>
 
@@ -316,7 +295,7 @@ export default function Pricing() {
 
 
 
-      <StaggerContainer className={`mt-12 grid gap-6 ${catalog.length <= 3 ? "md:grid-cols-3" : "md:grid-cols-2 lg:grid-cols-3"}`}>
+      <StaggerContainer className={`mt-16 mx-auto max-w-6xl px-5 grid gap-8 ${catalog.length <= 3 ? "md:grid-cols-3" : "md:grid-cols-2 lg:grid-cols-3"}`}>
 
         {configLoading
 
@@ -335,39 +314,28 @@ export default function Pricing() {
                 <StaggerItem key={p.id}>
 
                   <div
-
-                    className={`card-solid relative flex h-full flex-col p-8 transition-shadow hover:shadow-soft ${
-
-                      p.popular ? "border-2 border-accent-600 ring-2 ring-accent-100 dark:ring-accent-900/50" : ""
-
+                    className={`relative flex h-full flex-col rounded-3xl p-8 transition-all duration-300 ${
+                      p.popular 
+                        ? "bg-white shadow-[0_8px_30px_rgb(0,0,0,0.12)] border border-storeaccent-200 dark:bg-store-900/50 dark:border-storeaccent-800 scale-105 z-10" 
+                        : "bg-surface shadow-sm border border-line hover:shadow-md"
                     }`}
-
                   >
-
                     {showPopular && (
-
-                      <span className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-md bg-accent-600 px-3 py-1 text-xs font-semibold text-white shadow-sm">
-
-                        Popular
-
-                      </span>
-
+                      <div className="absolute -top-4 left-0 right-0 flex justify-center">
+                        <span className="rounded-full bg-storeaccent-500 px-4 py-1 text-xs font-bold uppercase tracking-wider text-white shadow-sm">
+                          Most Popular
+                        </span>
+                      </div>
                     )}
-
                     {isCurrent && (
-
                       <span className="absolute right-4 top-4">
-
                         <Badge color="green">Current plan</Badge>
-
                       </span>
-
                     )}
 
                     <h2 className="text-xl font-bold">{p.name}</h2>
 
                     <p className="mt-3">
-
                       <span className="text-4xl font-bold text-ink">{displayPrice(p.id, p.displayPrice || p.price)}</span>
 
                       <span className="text-muted">{p.period || ""}</span>
@@ -377,22 +345,22 @@ export default function Pricing() {
                     <ul className="mt-6 flex-1 space-y-3 text-sm text-muted">
 
                       {p.features.map((f) => (
-
-                        <li key={f} className="flex items-center gap-2">
-
-                          <span className="text-accent-600">✓</span> {f}
-
+                        <li key={f} className="flex items-start gap-3">
+                          <span className={`mt-0.5 rounded-full p-0.5 ${p.popular ? "bg-storeaccent-100 text-storeaccent-600 dark:bg-storeaccent-900/30" : "bg-store-50 text-store-600 dark:bg-store-900/30"}`}>
+                            <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="3"><path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" /></svg>
+                          </span>
+                          {f}
                         </li>
-
                       ))}
-
                     </ul>
 
                     <button
-
                       type="button"
-
-                      className={`mt-8 w-full ${p.popular ? "btn-primary" : "btn-outline"}`}
+                      className={`mt-8 w-full py-3 rounded-xl font-bold transition-all ${
+                        p.popular 
+                          ? "bg-storeaccent-500 text-white hover:bg-storeaccent-600 shadow-store-cta" 
+                          : "bg-store-100 text-store-700 hover:bg-store-200 dark:bg-store-800 dark:text-store-100 dark:hover:bg-store-700"
+                      }`}
 
                       disabled={loading === p.id || isCurrent || paidDisabled}
 
@@ -449,8 +417,7 @@ export default function Pricing() {
 
 
       <ScrollReveal delay={0.1}>
-
-        <section className="mt-16">
+        <section className="mt-20 mx-auto max-w-4xl px-5">
 
           <h2 className="text-center text-lg font-semibold text-ink">Compare plans</h2>
 
@@ -466,7 +433,7 @@ export default function Pricing() {
 
                   <th className="px-4 py-3 font-semibold text-ink">Free</th>
 
-                  <th className="px-4 py-3 font-semibold text-accent-600">Pro</th>
+                  <th className="px-4 py-3 font-semibold text-storeaccent-600">Pro</th>
 
                   <th className="px-4 py-3 font-semibold text-ink">Team</th>
 
@@ -508,7 +475,7 @@ export default function Pricing() {
 
         <p className="mt-8 text-center text-sm text-muted">
 
-          <Link to="/billing" className="font-medium text-accent-600 underline dark:text-accent-400">
+          <Link to="/billing" className="font-medium text-store-600 underline dark:text-store-400">
 
             Manage billing & usage
 
@@ -518,7 +485,7 @@ export default function Pricing() {
 
       )}
 
-    </MarketingShell>
+    </div>
 
   );
 

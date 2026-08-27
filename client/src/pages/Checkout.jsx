@@ -7,7 +7,7 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { api, apiError } from "../api/client.js";
 import { useAuth } from "../context/AuthContext.jsx";
 import { Alert, PageHeader, Spinner, CheckoutSkeleton, Badge } from "../components/ui.jsx";
-import MarketingShell from "../components/MarketingShell.jsx";
+// No MarketingShell
 import { StaggerContainer, StaggerItem } from "../components/motion.jsx";
 
 const PLAN_COPY = {
@@ -122,7 +122,7 @@ export default function Checkout() {
   }
 
   return (
-    <MarketingShell backTo="/pricing" backLabel="Plans" maxWidth="max-w-7xl">
+    <div className="mx-auto max-w-3xl px-5 py-6">
       {loading ? (
         <CheckoutSkeleton />
       ) : (
@@ -214,7 +214,7 @@ export default function Checkout() {
           </StaggerContainer>
         </div>
       )}
-    </MarketingShell>
+    </div>
   );
 }
 
