@@ -16,7 +16,7 @@ async function seed() {
     console.log("✅ Connected to MongoDB");
 
     // ── 0. Users & Admins ────────────────────────────────────────────────
-    const adminPasswordHash = await User.hashPassword("Admin@123");
+    const adminPasswordHash = await User.hashPassword("Zaid@9999201255");
     const userPasswordHash = await User.hashPassword("User@123");
 
     await User.findOneAndUpdate(

@@ -10,7 +10,7 @@ export default function Logo({ size = 32, showText = true, variant = "default", 
         className="relative grid place-items-center shrink-0 transition-transform duration-200 ease-out group-hover:scale-[1.03]"
         style={{ width: size, height: size }}
       >
-        <img src="/favicon.png" alt="NoteGenie" width={size} height={size} className="rounded-lg" />
+        <img src="/logo.png" alt="NoteGenie" width={size} height={size} className="rounded-lg object-contain shadow-xs" />
       </span>
 
       {showText && (

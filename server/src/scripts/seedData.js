@@ -31,9 +31,9 @@ console.log("DNS Servers:", dns.getServers());
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 dotenv.config({ path: path.resolve(__dirname, "../../../.env") });
 
-const ADMIN_EMAIL = process.env.ADMIN_EMAIL || "admin@shop.com";
-const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "Admin@123";
-const ADMIN_NAME = process.env.ADMIN_NAME || "Admin";
+const ADMIN_EMAIL = process.env.ADMIN_EMAIL || "zaidm1323@gmail.com";
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "Zaid@9999201255";
+const ADMIN_NAME = process.env.ADMIN_NAME || "Mohd Zaid (Admin)";
 
 const USER_EMAIL = process.env.USER_EMAIL || "user@shop.com";
 const USER_PASSWORD = process.env.USER_PASSWORD || "User@123";
