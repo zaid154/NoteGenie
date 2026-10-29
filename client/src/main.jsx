@@ -46,7 +46,12 @@ ReactDOM.createRoot(document.getElementById("root")).render(
       {/* Providers ek doosre ke andar lagte hain. Andar wala component
           bahar wale providers ka data use kar sakta hai. */}
       <ThemeProvider>
-        <BrowserRouter>
+        <BrowserRouter
+          future={{
+            v7_startTransition: true,
+            v7_relativeSplatPath: true,
+          }}
+        >
           <AuthProvider>
             <CartProvider>
               <ToastProvider>
@@ -61,4 +66,3 @@ ReactDOM.createRoot(document.getElementById("root")).render(
     </ErrorBoundary>
   </React.StrictMode>
 );
-
