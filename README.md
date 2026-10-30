@@ -4,6 +4,17 @@
 >
 > In addition to the marketplace, NoteGenie includes an **integrated AI Study Assistant suite** (document summarization, flashcards with spaced repetition, practice quizzes, mind maps, audio listen mode, and an AI tutor powered by Google Gemini & Vector RAG).
 
+[![Live Demo](https://img.shields.io/badge/Live_Storefront-notegenie--pro.vercel.app-4F46E5?style=for-the-badge&logo=vercel)](https://notegenie-pro.vercel.app/)
+[![Author Portfolio](https://img.shields.io/badge/Portfolio-zaid--pro.vercel.app-000000?style=for-the-badge&logo=vercel)](https://zaid-pro.vercel.app/)
+
+---
+
+## 🌐 Live Production Application
+
+- **Live URL:** [https://notegenie-pro.vercel.app](https://notegenie-pro.vercel.app)
+- **Author Portfolio:** [https://zaid-pro.vercel.app](https://zaid-pro.vercel.app)
+- **GitHub Repository:** [https://github.com/zaid154/NoteGenie](https://github.com/zaid154/NoteGenie)
+
 ---
 
 ## Table of Contents
