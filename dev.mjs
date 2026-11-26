@@ -327,7 +327,7 @@ async function main() {
 
   spawnChild(
     "server",
-    nodeScript("server", "nodemon/bin/nodemon.js", ["server.js"]),
+    nodeScript("server", "nodemon/bin/nodemon.js", ["src/server.js"]),
     serverEnv
   );
 
