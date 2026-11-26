@@ -356,7 +356,7 @@ server/
 ├── tests/
 │   └── api.test.js                # Core unit tests (pricing, chunking, retry, etc.)
 └── src/
-    ├── index.js                   # Express initialization, middleware, routes, & /api/health
+    ├── server.js                  # Express initialization, middleware, routes, & /api/health
     ├── config/
     │   ├── academicSample.js      # Seed dataset for courses, programs, and assignments
     │   ├── db.js                  # MongoDB Mongoose connection and reconnect logic
@@ -641,7 +641,7 @@ The terminal will display the verified active URLs:
 
 ## Frontend Routing Architecture
 
-All application routes are defined in [`client/src/App.jsx`](file:///c:/Users/user/Desktop/All-Pojects/MERN/NoteGenie/client/src/App.jsx).
+All application routes are defined in [`client/src/App.jsx`](./client/src/App.jsx).
 
 ```text
 / (StoreLayout)
