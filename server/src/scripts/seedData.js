@@ -32,11 +32,11 @@ dotenv.config({ path: path.resolve(__dirname, "../../.env") });
 dotenv.config({ path: path.resolve(__dirname, "../../../.env") });
 
 const ADMIN_EMAIL = process.env.ADMIN_EMAIL || "zaidm1323@gmail.com";
-const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "zaid@9999201255";
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "";
 const ADMIN_NAME = process.env.ADMIN_NAME || "Mohd Zaid (Admin)";
 
 const USER_EMAIL = process.env.USER_EMAIL || "user@shop.com";
-const USER_PASSWORD = process.env.USER_PASSWORD || "User@123";
+const USER_PASSWORD = process.env.USER_PASSWORD || "";
 const USER_NAME = process.env.USER_NAME || "Demo User";
 
 const SAMPLE_DOC_TITLE = "Introduction to Photosynthesis";
@@ -423,7 +423,7 @@ async function seedUsers() {
   const premiumUser = await upsertUser({
     name: "Sarah Johnson",
     email: "sarah.johnson@example.com",
-    password: "Premium@123",
+    password: process.env.DEMO_SEED_PASSWORD || USER_PASSWORD,
     role: "user",
     emailVerified: true,
     plan: "pro",
@@ -437,7 +437,7 @@ async function seedUsers() {
   const freeUser = await upsertUser({
     name: "Mike Chen",
     email: "mike.chen@example.com",
-    password: "Free@123",
+    password: process.env.DEMO_SEED_PASSWORD || USER_PASSWORD,
     role: "user",
     emailVerified: true,
     plan: "free",
@@ -1119,6 +1119,10 @@ async function seed() {
     console.error("[seed] MONGO_URI missing in .env");
     process.exit(1);
   }
+  if (!ADMIN_PASSWORD || !USER_PASSWORD) {
+    console.error("[seed] ADMIN_PASSWORD and USER_PASSWORD must be set in .env");
+    process.exit(1);
+  }
 
   await mongoose.connect(uri);
   console.log("[seed] Connected to MongoDB\n");
@@ -1208,19 +1212,11 @@ async function seed() {
   console.log(`  • ${combos.length} Combos`);
   console.log(`  • ${orders.length} Demo orders (digital + physical)`);
   console.log(`  • 6 Documents with 4 Quizzes and 8+ Chat messages`);
-  console.log("\n🔑 LOGIN CREDENTIALS:");
-  console.log(`\n  Admin:`);
-  console.log(`    Email:    ${ADMIN_EMAIL}`);
-  console.log(`    Password: ${ADMIN_PASSWORD}`);
-  console.log(`\n  Demo User:`);
-  console.log(`    Email:    ${USER_EMAIL}`);
-  console.log(`    Password: ${USER_PASSWORD}`);
-  console.log(`\n  Premium User:`);
-  console.log(`    Email:    sarah.johnson@example.com`);
-  console.log(`    Password: Premium@123`);
-  console.log(`\n  Free User:`);
-  console.log(`    Email:    mike.chen@example.com`);
-  console.log(`    Password: Free@123`);
+  console.log("\n🔑 SEEDED ACCOUNTS (passwords from .env):");
+  console.log(`  • Admin:        ${ADMIN_EMAIL}`);
+  console.log(`  • Demo User:    ${USER_EMAIL}`);
+  console.log(`  • Premium User: sarah.johnson@example.com`);
+  console.log(`  • Free User:    mike.chen@example.com`);
   console.log("\n  Run: npm run seed");
 }
 
