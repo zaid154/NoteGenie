@@ -44,11 +44,13 @@ export default function ResourceDetail() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [related, setRelated] = useState([]);
+  const [imageLoaded, setImageLoaded] = useState(false);
 
   useEffect(() => {
     let ignore = false;
     setLoading(true);
     setError("");
+    setImageLoaded(false);
 
     // Try fetching the specific resource ID
     api.get(`/catalog/resources/${id}`)

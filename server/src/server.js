@@ -7,7 +7,7 @@ import cors from "cors";
 import helmet from "helmet";
 import rateLimit from "express-rate-limit";
 
-import { env, validateEnv } from "./config/env.js";
+import { env, validateEnv, isAllowedOrigin } from "./config/env.js";
 import { connectDB } from "./config/db.js";
 import mongoose from "mongoose";
 import { notFound, errorHandler } from "./middleware/errorHandler.js";
@@ -36,8 +36,8 @@ app.use(helmet({ contentSecurityPolicy: false }));
 app.use(
   cors({
     origin(origin, callback) {
-      if (!origin || env.clientUrls.includes(origin)) return callback(null, true);
-      callback(new Error("Not allowed by CORS"));
+      if (isAllowedOrigin(origin)) return callback(null, true);
+      callback(Object.assign(new Error("Not allowed by CORS"), { statusCode: 403 }));
     },
     credentials: true,
   })

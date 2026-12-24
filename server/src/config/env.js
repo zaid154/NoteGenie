@@ -12,6 +12,10 @@ dotenv.config({ path: path.resolve(__dirname, "../../../.env") });
 
 const isProduction = process.env.NODE_ENV === "production";
 
+export function normalizeOrigin(url) {
+  return String(url || "").trim().replace(/\/+$/, "");
+}
+
 // Saari environment values ek jagah, taaki poore app me consistent rahe.
 // Baaki files direct process.env use karne ke bajaye isi `env` object ko import karti hain.
 export const env = {
@@ -20,7 +24,7 @@ export const env = {
   // CLIENT_URL me ek ya comma-separated multiple origins ho sakte hain.
   clientUrls: (process.env.CLIENT_URL || "http://localhost:5173")
     .split(",")
-    .map((u) => u.trim())
+    .map(normalizeOrigin)
     .filter(Boolean),
   mongoUri: process.env.MONGO_URI,
   jwtSecret: process.env.JWT_SECRET,
@@ -78,6 +82,12 @@ export const env = {
 
 // Pehla origin default/primary client URL ke roop me (CORS, links, etc.).
 env.clientUrl = env.clientUrls[0];
+
+export function isAllowedOrigin(origin, allowedOrigins = env.clientUrls) {
+  if (!origin) return true;
+  const normalized = normalizeOrigin(origin);
+  return allowedOrigins.some((allowed) => normalizeOrigin(allowed) === normalized);
+}
 
 // Startup pe hi check kar lete hain ki zaroori keys maujood hain.
 // Production me missing/weak secrets par fail-fast karte hain; dev me sirf warn.

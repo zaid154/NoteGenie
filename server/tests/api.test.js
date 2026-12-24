@@ -17,6 +17,7 @@ import { shouldUseChunkedNotes, mergeSectionNotes } from "../src/utils/notesChun
 import { parseNoteSections, getSectionNotes } from "../src/utils/parseNoteSections.js";
 import { assembleGlobalContext, sourceTitles } from "../src/services/retrieval.js";
 import { currentStreakValue } from "../src/services/studyStreak.js";
+import { normalizeOrigin, isAllowedOrigin } from "../src/config/env.js";
 
 test("free plan limits", () => {
   const limits = getLimitsSync("free");
@@ -244,4 +245,18 @@ test("currentStreakValue resets when last study is stale", () => {
   assert.equal(currentStreakValue({ current: 5, lastStudyDay: localDateKey(old) }), 0);
   assert.equal(currentStreakValue({ lastStudyDay: "" }), 0);
   assert.equal(currentStreakValue(null), 0);
+});
+
+test("normalizeOrigin trims whitespace and trailing slashes", () => {
+  assert.equal(normalizeOrigin(" https://notegenie-pro.vercel.app/ "), "https://notegenie-pro.vercel.app");
+  assert.equal(normalizeOrigin("https://notegenie-pro.vercel.app///"), "https://notegenie-pro.vercel.app");
+});
+
+test("isAllowedOrigin allows configured origins and rejects unknown origins", () => {
+  const allowed = ["https://notegenie-pro.vercel.app", "http://localhost:5173"];
+  assert.equal(isAllowedOrigin(undefined, allowed), true);
+  assert.equal(isAllowedOrigin("https://notegenie-pro.vercel.app", allowed), true);
+  assert.equal(isAllowedOrigin("https://notegenie-pro.vercel.app/", allowed), true);
+  assert.equal(isAllowedOrigin("http://localhost:5173", allowed), true);
+  assert.equal(isAllowedOrigin("https://evil.example.com", allowed), false);
 });
