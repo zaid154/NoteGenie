@@ -175,16 +175,46 @@ export function encryptApiKeyValue(plaintext) {
 }
 
 export async function migrateLegacyKey(settings) {
-  if (settings.geminiApiKey?.trim() && settings.apiKeys.length === 0) {
-    settings.apiKeys.push({
-      id: crypto.randomUUID(),
-      label: "Primary",
-      key: encryptApiKeyValue(settings.geminiApiKey.trim()),
-      priority: 0,
-      disabled: false,
+  if (!settings) return false;
+  let changed = false;
+  const list = Array.isArray(settings.apiKeys) ? settings.apiKeys : (settings.apiKeys = []);
+
+  // Encrypt any plaintext entries already inside apiKeys.
+  for (const entry of list) {
+    const raw = entry?.key?.trim();
+    if (raw && !raw.startsWith("enc:")) {
+      const encrypted = encryptApiKeyValue(raw);
+      if (encrypted !== entry.key) {
+        entry.key = encrypted;
+        changed = true;
+      }
+    }
+  }
+
+  // Migrate legacy geminiApiKey even if apiKeys already has entries, then clear it.
+  const legacyPlain = settings.geminiApiKey?.trim();
+  if (legacyPlain) {
+    const alreadyExists = list.some((entry) => {
+      const dec = tryDecryptApiKeyEntry(entry);
+      return dec.ok && dec.value === legacyPlain;
     });
+    if (!alreadyExists) {
+      list.push({
+        id: crypto.randomUUID(),
+        label: list.length === 0 ? "Primary" : "Migrated",
+        key: encryptApiKeyValue(legacyPlain),
+        priority: list.length,
+        disabled: false,
+      });
+    }
+    settings.geminiApiKey = "";
+    changed = true;
+  }
+
+  if (changed) {
     await settings.save();
   }
+  return changed;
 }
 
 export async function markKeyCooldown(keyId, errorMessage, cooldownMs = 5 * 60 * 1000) {

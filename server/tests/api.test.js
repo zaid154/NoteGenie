@@ -17,7 +17,13 @@ import { shouldUseChunkedNotes, mergeSectionNotes } from "../src/utils/notesChun
 import { parseNoteSections, getSectionNotes } from "../src/utils/parseNoteSections.js";
 import { assembleGlobalContext, sourceTitles } from "../src/services/retrieval.js";
 import { currentStreakValue } from "../src/services/studyStreak.js";
-import { normalizeOrigin, isAllowedOrigin } from "../src/config/env.js";
+import { normalizeOrigin, isAllowedOrigin, env } from "../src/config/env.js";
+import { migrateLegacyKey } from "../src/models/Settings.js";
+import { decryptKey } from "../src/services/keyCrypto.js";
+import { isPrivateIp, assertSafeUrl, isYouTubeHostname } from "../src/services/linkExtractor.js";
+import { requirePermission } from "../src/middleware/auth.js";
+import { isSupportedUpload } from "../src/config/uploadTypes.js";
+import { isAllowedResourceFile } from "../src/middleware/uploadResource.js";
 
 test("free plan limits", () => {
   const limits = getLimitsSync("free");
@@ -259,4 +265,97 @@ test("isAllowedOrigin allows configured origins and rejects unknown origins", ()
   assert.equal(isAllowedOrigin("https://notegenie-pro.vercel.app/", allowed), true);
   assert.equal(isAllowedOrigin("http://localhost:5173", allowed), true);
   assert.equal(isAllowedOrigin("https://evil.example.com", allowed), false);
+});
+
+test("isPrivateIp blocks loopback, metadata, CGNAT, and zone-ID IPv6", () => {
+  assert.equal(isPrivateIp("127.0.0.1"), true);
+  assert.equal(isPrivateIp("169.254.169.254"), true);
+  assert.equal(isPrivateIp("100.64.0.1"), true);
+  assert.equal(isPrivateIp("fe80::1%eth0"), true);
+  assert.equal(isPrivateIp("8.8.8.8"), false);
+});
+
+test("assertSafeUrl blocks private IPs even with youtube.com in query", async () => {
+  await assert.rejects(() => assertSafeUrl("http://127.0.0.1/?youtube.com"), /private or internal/);
+  await assert.rejects(() => assertSafeUrl("ftp://example.com"), /Only http and https/);
+  assert.equal(isYouTubeHostname("www.youtube.com"), true);
+  assert.equal(isYouTubeHostname("127.0.0.1"), false);
+});
+
+test("requirePermission blocks staff without matching permission and allows admin or granted staff", () => {
+  const gateUsers = requirePermission("manage_users");
+  const gateContent = requirePermission("manage_content");
+
+  const makeRes = () => ({
+    statusCode: 200,
+    body: null,
+    status(c) { this.statusCode = c; return this; },
+    json(b) { this.body = b; return this; },
+  });
+
+  let nextCalled = false;
+  const resDenied = makeRes();
+  gateUsers({ user: { role: "staff", permissions: ["manage_catalog"] } }, resDenied, () => { nextCalled = true; });
+  assert.equal(nextCalled, false);
+  assert.equal(resDenied.statusCode, 403);
+
+  nextCalled = false;
+  gateContent({ user: { role: "staff", permissions: ["manage_content"] } }, makeRes(), () => { nextCalled = true; });
+  assert.equal(nextCalled, true);
+
+  nextCalled = false;
+  gateUsers({ user: { role: "admin", permissions: [] } }, makeRes(), () => { nextCalled = true; });
+  assert.equal(nextCalled, true);
+});
+
+test("formatGeminiError redacts leaked API keys in fallback messages", () => {
+  const formatted = formatGeminiError(new Error("Unexpected failure with AIzaSyAbCdEfGhIjKlMnOpQrStUvWxYz"));
+  assert.match(formatted, /AIza••••/);
+  assert.doesNotMatch(formatted, /AIzaSyAbCdEfGhIjKlMnOpQrStUvWxYz/);
+});
+
+test("upload filters require both valid extension and compatible MIME", () => {
+  assert.equal(isSupportedUpload("application/pdf", "notes.pdf"), true);
+  assert.equal(isSupportedUpload("application/octet-stream", "notes.pdf"), true);
+  assert.equal(isSupportedUpload("application/pdf", "malware.exe"), false);
+  assert.equal(isSupportedUpload("application/x-msdownload", "notes.pdf"), false);
+
+  assert.equal(isAllowedResourceFile("application/pdf", "book.pdf"), true);
+  assert.equal(isAllowedResourceFile("application/octet-stream", "book.pdf"), true);
+  assert.equal(isAllowedResourceFile("application/pdf", "payload.exe"), false);
+  assert.equal(isAllowedResourceFile("application/x-msdownload", "book.pdf"), false);
+});
+
+test("migrateLegacyKey encrypts plaintext apiKeys, migrates missing legacy key, and clears geminiApiKey", async () => {
+  const prevSecret = env.encryptionSecret;
+  env.encryptionSecret = "unit-test-encryption-secret-32c";
+  try {
+    let saved = 0;
+    const settings = {
+      geminiApiKey: "legacy-demo-value-123",
+      apiKeys: [
+        { id: "k1", label: "Existing", key: "existing-plain-value-456", priority: 0, disabled: false },
+      ],
+      async save() { saved += 1; },
+    };
+
+    const changed = await migrateLegacyKey(settings);
+    assert.equal(changed, true);
+    assert.equal(saved, 1);
+    assert.equal(settings.geminiApiKey, "");
+    assert.equal(settings.apiKeys.length, 2);
+    assert.ok(settings.apiKeys[0].key.startsWith("enc:"));
+    assert.ok(settings.apiKeys[1].key.startsWith("enc:"));
+    assert.equal(decryptKey(settings.apiKeys[0].key), "existing-plain-value-456");
+    assert.equal(decryptKey(settings.apiKeys[1].key), "legacy-demo-value-123");
+
+    // Duplicate legacy key should still clear geminiApiKey without adding a duplicate entry.
+    settings.geminiApiKey = "existing-plain-value-456";
+    const changedDup = await migrateLegacyKey(settings);
+    assert.equal(changedDup, true);
+    assert.equal(settings.geminiApiKey, "");
+    assert.equal(settings.apiKeys.length, 2);
+  } finally {
+    env.encryptionSecret = prevSecret;
+  }
 });

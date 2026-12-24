@@ -146,6 +146,10 @@ export function formatGeminiError(err) {
 
     .replace(/Error fetching from https:\/\/generativelanguage\.googleapis\.com[^\s]*/gi, "Gemini API request failed")
 
+    .replace(/AIza[A-Za-z0-9_-]{10,}/g, "AIza••••")
+
+    .replace(/\bAQ\.[A-Za-z0-9_.-]{10,}/g, "AQ.••••")
+
     .trim();
 
   return cleaned.slice(0, 180) || "Unknown error";

@@ -79,11 +79,17 @@ function extOf(filename = "") {
 export function resolveUploadType(mimetype = "", filename = "") {
   const mime = String(mimetype || "").toLowerCase();
   const ext = extOf(filename);
-  return (
-    ALL.find((t) => t.mimes.includes(mime)) ||
-    ALL.find((t) => t.exts.includes(ext)) ||
-    null
-  );
+
+  if (ext) {
+    const byExt = ALL.find((t) => t.exts.includes(ext));
+    if (!byExt) return null;
+    if (!mime || mime === "application/octet-stream") return byExt;
+    if (byExt.mimes.includes(mime)) return byExt;
+    if (mime === "application/zip" && (ext === ".docx" || ext === ".pptx")) return byExt;
+    return null;
+  }
+
+  return ALL.find((t) => t.mimes.includes(mime)) || null;
 }
 
 export function isSupportedUpload(mimetype, filename) {
