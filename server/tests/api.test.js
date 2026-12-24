@@ -18,6 +18,7 @@ import { parseNoteSections, getSectionNotes } from "../src/utils/parseNoteSectio
 import { assembleGlobalContext, sourceTitles } from "../src/services/retrieval.js";
 import { currentStreakValue } from "../src/services/studyStreak.js";
 import { normalizeOrigin, isAllowedOrigin } from "../src/config/env.js";
+import { isPrivateIp, assertSafeUrl, isYouTubeHostname } from "../src/services/linkExtractor.js";
 
 test("free plan limits", () => {
   const limits = getLimitsSync("free");
@@ -259,4 +260,19 @@ test("isAllowedOrigin allows configured origins and rejects unknown origins", ()
   assert.equal(isAllowedOrigin("https://notegenie-pro.vercel.app/", allowed), true);
   assert.equal(isAllowedOrigin("http://localhost:5173", allowed), true);
   assert.equal(isAllowedOrigin("https://evil.example.com", allowed), false);
+});
+
+test("isPrivateIp blocks loopback, metadata, CGNAT, and zone-ID IPv6", () => {
+  assert.equal(isPrivateIp("127.0.0.1"), true);
+  assert.equal(isPrivateIp("169.254.169.254"), true);
+  assert.equal(isPrivateIp("100.64.0.1"), true);
+  assert.equal(isPrivateIp("fe80::1%eth0"), true);
+  assert.equal(isPrivateIp("8.8.8.8"), false);
+});
+
+test("assertSafeUrl blocks private IPs even with youtube.com in query", async () => {
+  await assert.rejects(() => assertSafeUrl("http://127.0.0.1/?youtube.com"), /private or internal/);
+  await assert.rejects(() => assertSafeUrl("ftp://example.com"), /Only http and https/);
+  assert.equal(isYouTubeHostname("www.youtube.com"), true);
+  assert.equal(isYouTubeHostname("127.0.0.1"), false);
 });
