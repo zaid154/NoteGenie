@@ -18,7 +18,12 @@ function getKey() {
 export function encryptKey(plaintext) {
   if (!plaintext?.trim()) return "";
   const key = getKey();
-  if (!key) return plaintext.trim();
+  if (!key) {
+    if (env.isProduction) {
+      throw new Error("ENCRYPTION_SECRET (or JWT_SECRET >= 16 chars) is required in production.");
+    }
+    return plaintext.trim();
+  }
   const iv = crypto.randomBytes(IV_LEN);
   const cipher = crypto.createCipheriv(ALGO, key, iv);
   const enc = Buffer.concat([cipher.update(plaintext.trim(), "utf8"), cipher.final()]);

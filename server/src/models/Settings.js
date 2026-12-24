@@ -183,6 +183,7 @@ export async function migrateLegacyKey(settings) {
       priority: 0,
       disabled: false,
     });
+    settings.geminiApiKey = "";
     await settings.save();
   }
 }

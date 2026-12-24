@@ -303,3 +303,9 @@ test("requirePermission blocks staff without matching permission and allows admi
   gateUsers({ user: { role: "admin", permissions: [] } }, makeRes(), () => { nextCalled = true; });
   assert.equal(nextCalled, true);
 });
+
+test("formatGeminiError redacts leaked API keys in fallback messages", () => {
+  const formatted = formatGeminiError(new Error("Unexpected failure with AIzaSyAbCdEfGhIjKlMnOpQrStUvWxYz"));
+  assert.match(formatted, /AIza••••/);
+  assert.doesNotMatch(formatted, /AIzaSyAbCdEfGhIjKlMnOpQrStUvWxYz/);
+});
