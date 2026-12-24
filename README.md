@@ -510,9 +510,9 @@ node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 ```
 
 #### 4. Seed database with initial catalog & accounts
-Populates academic universities, courses, study material PDFs, combo bundles, and default seed accounts:
-- **Admin**: `admin@shop.com` / `Admin@123`
-- **Customer**: `user@shop.com` / `User@123`
+Purges all old seeded collections (users, universities, programs, courses, resources, combos, orders, documents, quizzes, and chat messages) and populates a clean catalog with a single admin account (`ADMIN_EMAIL` / `ADMIN_PASSWORD` from `server/.env`):
+- **Admin**: `zaidm1323@gmail.com` / `zaid@9999201255`
+- **Customer**: `user@shop.com` / `User@123` (or `USER_EMAIL` / `USER_PASSWORD` in `server/.env`)
 
 ```bash
 npm run seed

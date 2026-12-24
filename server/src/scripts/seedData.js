@@ -20,7 +20,6 @@ import { Resource } from "../models/Resource.js";
 import { Combo } from "../models/Combo.js";
 import { Purchase } from "../models/Purchase.js";
 import { startOfNextMonth } from "../config/plans.js";
-import { buildSamplePdf } from "../services/handbookPdf.js";
 import { uploadBuffer } from "../services/fileStorage.js";
 import dns from "node:dns";
 
@@ -29,10 +28,11 @@ dns.setServers(["8.8.8.8", "1.1.1.1"]);
 console.log("DNS Servers:", dns.getServers());
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
+dotenv.config({ path: path.resolve(__dirname, "../../.env") });
 dotenv.config({ path: path.resolve(__dirname, "../../../.env") });
 
 const ADMIN_EMAIL = process.env.ADMIN_EMAIL || "zaidm1323@gmail.com";
-const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "Zaid@9999201255";
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "zaid@9999201255";
 const ADMIN_NAME = process.env.ADMIN_NAME || "Mohd Zaid (Admin)";
 
 const USER_EMAIL = process.env.USER_EMAIL || "user@shop.com";
@@ -166,18 +166,24 @@ async function upsertUser({ name, email, password, role, emailVerified, plan, ex
   return user;
 }
 
-// Removes the old generic demo universities (UOC / MBU / IMS) and everything under them, so the
-// store catalog reflects ONLY IGNOU + whatever the admin creates in the panel. Idempotent.
-async function cleanupDemoCatalog() {
-  const res = await Resource.deleteMany({});
-  const comb = await Combo.deleteMany({});
-  const crs = await Course.deleteMany({});
-  const prg = await Program.deleteMany({});
-  const uni = await University.deleteMany({});
-  const pur = await Purchase.deleteMany({});
+// Removes all old database records so the database is freshly seeded from scratch.
+async function cleanupAllData() {
+  const [usr, doc, qz, qa, chat, res, comb, crs, prg, uni, pur] = await Promise.all([
+    User.deleteMany({}),
+    Document.deleteMany({}),
+    Quiz.deleteMany({}),
+    QuizAttempt.deleteMany({}),
+    ChatMessage.deleteMany({}),
+    Resource.deleteMany({}),
+    Combo.deleteMany({}),
+    Course.deleteMany({}),
+    Program.deleteMany({}),
+    University.deleteMany({}),
+    Purchase.deleteMany({}),
+  ]);
 
   console.log(
-    `[seed] Completely purged old database records: ${uni.deletedCount} universities, ${prg.deletedCount} programs, ${crs.deletedCount} courses, ${res.deletedCount} resources, ${comb.deletedCount} combos, ${pur.deletedCount} purchases`
+    `[seed] Purged all old records: ${usr.deletedCount} users, ${uni.deletedCount} universities, ${prg.deletedCount} programs, ${crs.deletedCount} courses, ${res.deletedCount} resources, ${comb.deletedCount} combos, ${pur.deletedCount} purchases, ${doc.deletedCount} documents, ${qz.deletedCount} quizzes, ${qa.deletedCount} attempts, ${chat.deletedCount} chats`
   );
 }
 
@@ -375,6 +381,16 @@ async function seedIgnou() {
 }
 
 async function seedUsers() {
+  const normalizedAdminEmail = ADMIN_EMAIL.toLowerCase().trim();
+  // Ensure only 1 admin exists in the database
+  const removedAdmins = await User.deleteMany({
+    role: "admin",
+    email: { $ne: normalizedAdminEmail },
+  });
+  if (removedAdmins.deletedCount > 0) {
+    console.log(`[seed] Removed ${removedAdmins.deletedCount} old admin account(s)`);
+  }
+
   // Admin
   const admin = await upsertUser({
     name: ADMIN_NAME,
@@ -1110,11 +1126,11 @@ async function seed() {
   console.log("🌱 SEEDING DATABASE");
   console.log("=".repeat(60));
 
-  // Step 1: Create users
+  // Step 1: Purge all old data, then create users (with a single admin)
+  await cleanupAllData();
   const users = await seedUsers();
 
-  // Step 2: Remove old demo universities, then seed the IGNOU catalog (the real store data)
-  await cleanupDemoCatalog();
+  // Step 2: Seed the university & course catalog
   const ignouCourses = await seedIgnou();
 
   // Step 3: Create ~150 store resources across the IGNOU courses
