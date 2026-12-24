@@ -14,6 +14,15 @@ const ALLOWED_MIME = new Set([
   "application/zip",
 ]);
 
+const ALLOWED_EXT_RE = /\.(pdf|docx?|pptx?)$/i;
+
+export function isAllowedResourceFile(mimetype = "", filename = "") {
+  const mime = String(mimetype || "").toLowerCase();
+  const hasValidExt = ALLOWED_EXT_RE.test(String(filename || ""));
+  if (!hasValidExt) return false;
+  return !mime || mime === "application/octet-stream" || ALLOWED_MIME.has(mime);
+}
+
 const MAX_RESOURCE_BYTES = 30 * 1024 * 1024; // 30MB
 const MAX_MB = Math.round(MAX_RESOURCE_BYTES / (1024 * 1024));
 
@@ -21,7 +30,7 @@ const upload = multer({
   storage: multer.memoryStorage(),
   limits: { fileSize: MAX_RESOURCE_BYTES },
   fileFilter: (_req, file, cb) => {
-    if (ALLOWED_MIME.has(file.mimetype) || /\.(pdf|docx?|pptx?)$/i.test(file.originalname || "")) {
+    if (isAllowedResourceFile(file.mimetype, file.originalname)) {
       cb(null, true);
     } else {
       cb(new Error("Unsupported file. Upload a PDF, Word, or PowerPoint file."));

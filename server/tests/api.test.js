@@ -20,6 +20,8 @@ import { currentStreakValue } from "../src/services/studyStreak.js";
 import { normalizeOrigin, isAllowedOrigin } from "../src/config/env.js";
 import { isPrivateIp, assertSafeUrl, isYouTubeHostname } from "../src/services/linkExtractor.js";
 import { requirePermission } from "../src/middleware/auth.js";
+import { isSupportedUpload } from "../src/config/uploadTypes.js";
+import { isAllowedResourceFile } from "../src/middleware/uploadResource.js";
 
 test("free plan limits", () => {
   const limits = getLimitsSync("free");
@@ -308,4 +310,16 @@ test("formatGeminiError redacts leaked API keys in fallback messages", () => {
   const formatted = formatGeminiError(new Error("Unexpected failure with AIzaSyAbCdEfGhIjKlMnOpQrStUvWxYz"));
   assert.match(formatted, /AIza••••/);
   assert.doesNotMatch(formatted, /AIzaSyAbCdEfGhIjKlMnOpQrStUvWxYz/);
+});
+
+test("upload filters require both valid extension and compatible MIME", () => {
+  assert.equal(isSupportedUpload("application/pdf", "notes.pdf"), true);
+  assert.equal(isSupportedUpload("application/octet-stream", "notes.pdf"), true);
+  assert.equal(isSupportedUpload("application/pdf", "malware.exe"), false);
+  assert.equal(isSupportedUpload("application/x-msdownload", "notes.pdf"), false);
+
+  assert.equal(isAllowedResourceFile("application/pdf", "book.pdf"), true);
+  assert.equal(isAllowedResourceFile("application/octet-stream", "book.pdf"), true);
+  assert.equal(isAllowedResourceFile("application/pdf", "payload.exe"), false);
+  assert.equal(isAllowedResourceFile("application/x-msdownload", "book.pdf"), false);
 });
