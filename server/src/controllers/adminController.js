@@ -369,8 +369,12 @@ export const getUser = asyncHandler(async (req, res) => {
   res.json({
     user: {
       ...user.toSafeObject(),
-      stripeCustomerId: user.stripeCustomerId || "",
-      stripeSubscriptionId: user.stripeSubscriptionId || "",
+      ...(req.user.role === "admin"
+        ? {
+            stripeCustomerId: user.stripeCustomerId || "",
+            stripeSubscriptionId: user.stripeSubscriptionId || "",
+          }
+        : {}),
     },
     stats: { documentCount, quizCount, chatCount },
     usage: await usageSummaryAsync(user),

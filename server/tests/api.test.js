@@ -19,6 +19,7 @@ import { assembleGlobalContext, sourceTitles } from "../src/services/retrieval.j
 import { currentStreakValue } from "../src/services/studyStreak.js";
 import { normalizeOrigin, isAllowedOrigin } from "../src/config/env.js";
 import { isPrivateIp, assertSafeUrl, isYouTubeHostname } from "../src/services/linkExtractor.js";
+import { requirePermission } from "../src/middleware/auth.js";
 
 test("free plan limits", () => {
   const limits = getLimitsSync("free");
@@ -275,4 +276,30 @@ test("assertSafeUrl blocks private IPs even with youtube.com in query", async ()
   await assert.rejects(() => assertSafeUrl("ftp://example.com"), /Only http and https/);
   assert.equal(isYouTubeHostname("www.youtube.com"), true);
   assert.equal(isYouTubeHostname("127.0.0.1"), false);
+});
+
+test("requirePermission blocks staff without matching permission and allows admin or granted staff", () => {
+  const gateUsers = requirePermission("manage_users");
+  const gateContent = requirePermission("manage_content");
+
+  const makeRes = () => ({
+    statusCode: 200,
+    body: null,
+    status(c) { this.statusCode = c; return this; },
+    json(b) { this.body = b; return this; },
+  });
+
+  let nextCalled = false;
+  const resDenied = makeRes();
+  gateUsers({ user: { role: "staff", permissions: ["manage_catalog"] } }, resDenied, () => { nextCalled = true; });
+  assert.equal(nextCalled, false);
+  assert.equal(resDenied.statusCode, 403);
+
+  nextCalled = false;
+  gateContent({ user: { role: "staff", permissions: ["manage_content"] } }, makeRes(), () => { nextCalled = true; });
+  assert.equal(nextCalled, true);
+
+  nextCalled = false;
+  gateUsers({ user: { role: "admin", permissions: [] } }, makeRes(), () => { nextCalled = true; });
+  assert.equal(nextCalled, true);
 });

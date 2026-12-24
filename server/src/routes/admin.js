@@ -79,13 +79,13 @@ router.get("/audit-log", requireAdmin, getAuditLog);
 // Permission catalog (for the admin assignment UI).
 router.get("/permissions", requireStaff, getPermissions);
 
-// --- Users: staff can VIEW + reset a user's usage; admin manages everything else ---
-router.get("/users", requireStaff, listUsers);
+// --- Users: manage_users staff can VIEW + reset a user's usage; admin manages everything else ---
+router.get("/users", requirePermission("manage_users"), listUsers);
 router.post("/users", requireAdmin, createUser);
-router.get("/users/:id", requireStaff, getUser);
+router.get("/users/:id", requirePermission("manage_users"), getUser);
 router.patch("/users/:id", requireAdmin, updateUser);
 router.patch("/users/:id/plan", requireAdmin, updateUserPlan);
-router.post("/users/:id/reset-usage", requireStaff, resetUserUsage);
+router.post("/users/:id/reset-usage", requirePermission("manage_users"), resetUserUsage);
 router.post("/users/:id/reset-password", requireAdmin, resetUserPassword);
 router.delete("/users/:id", requireAdmin, deleteUser);
 
@@ -114,18 +114,18 @@ router.post("/settings/test-all", requireAdmin, testAllSettings);
 router.post("/models", requireAdmin, getModels);
 router.get("/models", requireAdmin, getModels);
 
-// --- Content moderation (staff + admin) ---
-router.get("/documents", requireStaff, listAllDocuments);
-router.get("/documents/:id", requireStaff, getDocumentAdmin);
-router.patch("/documents/:id", requireStaff, updateDocumentAdmin);
-router.delete("/documents/:id", requireStaff, deleteDocumentAdmin);
+// --- Content moderation (manage_content) ---
+router.get("/documents", requirePermission("manage_content"), listAllDocuments);
+router.get("/documents/:id", requirePermission("manage_content"), getDocumentAdmin);
+router.patch("/documents/:id", requirePermission("manage_content"), updateDocumentAdmin);
+router.delete("/documents/:id", requirePermission("manage_content"), deleteDocumentAdmin);
 
-router.get("/quizzes", requireStaff, listQuizzesAdmin);
-router.delete("/quizzes/:id", requireStaff, deleteQuizAdmin);
-router.get("/chat", requireStaff, listChatAdmin);
-router.delete("/chat/:id", requireStaff, deleteChatAdmin);
-router.get("/shares", requireStaff, listSharesAdmin);
-router.delete("/shares/:id", requireStaff, revokeShareAdmin);
+router.get("/quizzes", requirePermission("manage_content"), listQuizzesAdmin);
+router.delete("/quizzes/:id", requirePermission("manage_content"), deleteQuizAdmin);
+router.get("/chat", requirePermission("manage_content"), listChatAdmin);
+router.delete("/chat/:id", requirePermission("manage_content"), deleteChatAdmin);
+router.get("/shares", requirePermission("manage_content"), listSharesAdmin);
+router.delete("/shares/:id", requirePermission("manage_content"), revokeShareAdmin);
 
 // --- Catalog: universities / programs / courses (manage_catalog) ---
 router.get("/catalog/universities", requirePermission("manage_catalog"), listUniversities);
