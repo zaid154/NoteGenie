@@ -172,17 +172,13 @@
 ```text
 NoteGenie/
 ├── README.md                      # Comprehensive project documentation
-├── PROJECT_EXPLAINED_HINGLISH.md  # Beginner-friendly Hinglish architecture guide
+├── AUDIT.md                       # Codebase audit notes
 ├── package.json                   # Root orchestrator scripts (client & server)
 ├── package-lock.json              # Root npm lockfile
 ├── dev.mjs                        # Dual dev server runner with automatic port conflict detection
-├── start-dev.bat                  # One-click Windows development launcher
-├── .env                           # Local environment secrets (gitignored)
 ├── .env.example                   # Master template for environment variables
 ├── render.yaml                    # Render backend deployment specification
-├── docs/
-│   ├── VECTOR_SEARCH_SETUP.md     # Atlas Vector Search index creation guide
-│   └── academic-handbook.pdf      # Programmatically generated handbook sample
+├── .github/workflows/ci.yml       # GitHub Actions CI pipeline
 ├── client/                        # React + Vite frontend application
 └── server/                        # Express + MongoDB backend API
 ```
@@ -190,14 +186,12 @@ NoteGenie/
 | File / Directory | Purpose |
 | --- | --- |
 | `README.md` | Primary technical manual and reference guide. |
-| `PROJECT_EXPLAINED_HINGLISH.md` | Conceptual Hinglish guide explaining workflows for students and developers. |
+| `AUDIT.md` | Codebase audit notes and verification checklist. |
 | `package.json` | Top-level scripts for installing, running, seeding, and linting both apps. |
 | `dev.mjs` | Spawns client & server concurrently, detects busy ports, and logs verified active URLs. |
-| `start-dev.bat` | Windows batch file to initiate development environment. |
 | `.env.example` | Complete reference list of environment keys with default placeholders. |
 | `render.yaml` | Infrastructure configuration for deploying backend services to Render. |
-| `docs/VECTOR_SEARCH_SETUP.md` | Detailed instructions on setting up MongoDB Atlas Vector Search. |
-| `docs/academic-handbook.pdf` | Generated multi-page curriculum sample PDF created via PDFKit. |
+| `.github/workflows/ci.yml` | Automated lint, test, and build workflow. |
 
 ---
 
@@ -210,10 +204,12 @@ client/
 ├── tailwind.config.js             # Tailwind CSS typography, color palette, & themes
 ├── postcss.config.js              # PostCSS plugins configuration
 ├── eslint.config.js               # Frontend code analysis & ESLint rules
-├── firebase.json                  # Firebase Hosting deployment settings
+├── vercel.json                    # Vercel SPA & API proxy configuration
 ├── .env.example                   # Client-specific environment variable template
 ├── public/
+│   ├── favicon.ico                # Legacy browser favicon
 │   ├── favicon.png                # Brand browser tab icon
+│   ├── logo.png                   # Brand logo asset
 │   ├── manifest.webmanifest       # PWA manifest metadata
 │   ├── robots.txt                 # Search engine crawler permissions
 │   ├── sitemap.xml                # SEO URL index
@@ -292,13 +288,10 @@ client/
         ├── Analytics.jsx          # Study performance, quiz scores, and streak graphs
         ├── Ask.jsx                # Cross-document global AI search interface
         ├── Billing.jsx            # Subscription plans, invoices, and purchase records
-        ├── Catalog.jsx            # Legacy catalog redirect handler
         ├── Checkout.jsx           # Multi-item checkout and payment verification
-        ├── CourseResources.jsx    # Subject-specific resource listings
         ├── Dashboard.jsx          # Student study desk and document management hub
         ├── DocumentView.jsx       # Note reader, flashcards, tutor chat, and mind map
         ├── ForgotPassword.jsx     # Password reset request form
-        ├── Landing.jsx            # Standalone promotional landing page
         ├── Login.jsx              # User credentials sign-in form
         ├── MyDownloads.jsx        # Digital library of purchased academic materials
         ├── Pricing.jsx            # Public subscription plans and pricing table
@@ -353,6 +346,7 @@ server/
 ├── package.json                   # Backend dependencies and execution scripts
 ├── package-lock.json              # Backend npm lockfile
 ├── eslint.config.js               # Backend code linting rules
+├── test-mongo.js                  # MongoDB connection diagnostic script
 ├── tests/
 │   └── api.test.js                # Core unit tests (pricing, chunking, retry, etc.)
 └── src/
@@ -423,11 +417,10 @@ server/
     │   ├── tutor.js               # AI tutor chat routes (gated by `askAi` feature)
     │   └── workspaces.js          # Workspace management (gated by `workspaces` feature)
     ├── scripts/
-    │   ├── addMissingTypes.js     # Migration script for legacy store resources
     │   ├── embedBackfill.js       # Generates vector embeddings for existing documents
-    │   ├── generateHandbook.js    # Compiles `docs/academic-handbook.pdf` via PDFKit
-    │   ├── mixPricing.js          # Updates test database items with mixed free/paid prices
-    │   └── seedData.js            # Seeds admin, demo customer, universities, and sample PDFs
+    │   ├── generateHandbook.js    # Compiles academic-handbook.pdf via PDFKit
+    │   ├── seedData.js            # Seeds admin, demo customer, universities, and sample PDFs
+    │   └── seed_files/            # Sample IGNOU BCA/B.Com PDFs for seeding
     ├── services/
     │   ├── adminAudit.js          # Helper to log admin actions
     │   ├── billingPricing.js      # Plan price resolver (database settings with env fallbacks)
@@ -510,9 +503,7 @@ node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 ```
 
 #### 4. Seed database with initial catalog & accounts
-Purges all old seeded collections (users, universities, programs, courses, resources, combos, orders, documents, quizzes, and chat messages) and populates a clean catalog with a single admin account (`ADMIN_EMAIL` / `ADMIN_PASSWORD` from `server/.env`):
-- **Admin**: `zaidm1323@gmail.com` / `zaid@9999201255`
-- **Customer**: `user@shop.com` / `User@123` (or `USER_EMAIL` / `USER_PASSWORD` in `server/.env`)
+Purges all old seeded collections (users, universities, programs, courses, resources, combos, orders, documents, quizzes, and chat messages) and populates a clean catalog with seeded accounts configured in `server/.env` / `.env` (`ADMIN_EMAIL` / `ADMIN_PASSWORD` and `USER_EMAIL` / `USER_PASSWORD` — see `.env.example`, e.g. `admin@shop.com` / `Admin@123` and `user@shop.com` / `User@123`):
 
 ```bash
 npm run seed
@@ -520,7 +511,7 @@ npm run seed
 
 #### 5. (Optional) Generate handbook sample & backfill embeddings
 ```bash
-# Generate docs/academic-handbook.pdf
+# Generates docs/academic-handbook.pdf
 npm run handbook --prefix server
 
 # Backfill vector embeddings for existing catalog items
@@ -889,7 +880,7 @@ taskkill /PID <PID> /F
 4. Set **Start Command**: `npm start`.
 5. Add all required environment variables in the Render Dashboard (`NODE_ENV=production`, `MONGO_URI`, `JWT_SECRET`, `ENCRYPTION_SECRET`, `GEMINI_API_KEY`, etc.).
 
-### Frontend Deployment (e.g. Firebase Hosting / Vercel)
+### Frontend Deployment (Vercel / Firebase Hosting)
 1. Configure client environment variable:
    ```text
    VITE_API_URL=https://your-backend-domain.com/api
@@ -898,10 +889,7 @@ taskkill /PID <PID> /F
    ```bash
    npm run build --prefix client
    ```
-3. Deploy to Firebase:
-   ```bash
-   npm run deploy --prefix client
-   ```
+3. Deploy `client/` (Vercel SPA routing is configured via `client/vercel.json`, or run `npm run deploy --prefix client` if using Firebase Hosting).
 
 ---
 
