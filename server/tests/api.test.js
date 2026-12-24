@@ -17,7 +17,9 @@ import { shouldUseChunkedNotes, mergeSectionNotes } from "../src/utils/notesChun
 import { parseNoteSections, getSectionNotes } from "../src/utils/parseNoteSections.js";
 import { assembleGlobalContext, sourceTitles } from "../src/services/retrieval.js";
 import { currentStreakValue } from "../src/services/studyStreak.js";
-import { normalizeOrigin, isAllowedOrigin } from "../src/config/env.js";
+import { normalizeOrigin, isAllowedOrigin, env } from "../src/config/env.js";
+import { migrateLegacyKey } from "../src/models/Settings.js";
+import { decryptKey } from "../src/services/keyCrypto.js";
 import { isPrivateIp, assertSafeUrl, isYouTubeHostname } from "../src/services/linkExtractor.js";
 import { requirePermission } from "../src/middleware/auth.js";
 import { isSupportedUpload } from "../src/config/uploadTypes.js";
@@ -322,4 +324,38 @@ test("upload filters require both valid extension and compatible MIME", () => {
   assert.equal(isAllowedResourceFile("application/octet-stream", "book.pdf"), true);
   assert.equal(isAllowedResourceFile("application/pdf", "payload.exe"), false);
   assert.equal(isAllowedResourceFile("application/x-msdownload", "book.pdf"), false);
+});
+
+test("migrateLegacyKey encrypts plaintext apiKeys, migrates missing legacy key, and clears geminiApiKey", async () => {
+  const prevSecret = env.encryptionSecret;
+  env.encryptionSecret = "unit-test-encryption-secret-32c";
+  try {
+    let saved = 0;
+    const settings = {
+      geminiApiKey: "legacy-demo-value-123",
+      apiKeys: [
+        { id: "k1", label: "Existing", key: "existing-plain-value-456", priority: 0, disabled: false },
+      ],
+      async save() { saved += 1; },
+    };
+
+    const changed = await migrateLegacyKey(settings);
+    assert.equal(changed, true);
+    assert.equal(saved, 1);
+    assert.equal(settings.geminiApiKey, "");
+    assert.equal(settings.apiKeys.length, 2);
+    assert.ok(settings.apiKeys[0].key.startsWith("enc:"));
+    assert.ok(settings.apiKeys[1].key.startsWith("enc:"));
+    assert.equal(decryptKey(settings.apiKeys[0].key), "existing-plain-value-456");
+    assert.equal(decryptKey(settings.apiKeys[1].key), "legacy-demo-value-123");
+
+    // Duplicate legacy key should still clear geminiApiKey without adding a duplicate entry.
+    settings.geminiApiKey = "existing-plain-value-456";
+    const changedDup = await migrateLegacyKey(settings);
+    assert.equal(changedDup, true);
+    assert.equal(settings.geminiApiKey, "");
+    assert.equal(settings.apiKeys.length, 2);
+  } finally {
+    env.encryptionSecret = prevSecret;
+  }
 });
