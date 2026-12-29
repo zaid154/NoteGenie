@@ -479,9 +479,11 @@ export const resetUserUsage = asyncHandler(async (req, res) => {
 export const resetUserPassword = asyncHandler(async (req, res) => {
   const user = await User.findById(req.params.id);
   if (!user) return res.status(404).json({ message: "User not found" });
+  if (user.role === "admin") {
+    return res.status(403).json({ message: "Admin passwords cannot be reset from this panel" });
+  }
 
   const sendEmailFlag = req.body?.sendEmail === true;
-  let tempPassword = null;
 
   if (sendEmailFlag) {
     const token = user.createPasswordResetToken();
@@ -499,14 +501,14 @@ export const resetUserPassword = asyncHandler(async (req, res) => {
     return res.json({ message: "Password reset email sent" });
   }
 
-  tempPassword = crypto.randomBytes(6).toString("base64url").slice(0, 10);
+  const tempPassword = crypto.randomBytes(6).toString("base64url").slice(0, 10);
   user.passwordHash = await User.hashPassword(tempPassword);
   user.passwordResetToken = "";
   user.passwordResetExpires = null;
   await user.save();
 
   await logAdminAction(req, "user.reset_password", "user", user._id);
-  res.json({ message: "Temporary password set", tempPassword });
+  res.json({ message: "Temporary password updated cleanly. Deliver via password reset email or out-of-band channel." });
 });
 
 export const getBillingPricing = asyncHandler(async (req, res) => {

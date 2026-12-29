@@ -172,11 +172,12 @@
 ```text
 NoteGenie/
 ├── README.md                      # Comprehensive project documentation
-├── AUDIT.md                       # Codebase audit notes
 ├── package.json                   # Root orchestrator scripts (client & server)
 ├── package-lock.json              # Root npm lockfile
 ├── dev.mjs                        # Dual dev server runner with automatic port conflict detection
+├── .gitignore                     # Git ignore rules (env files, logs, local AUDIT.md)
 ├── .env.example                   # Master template for environment variables
+├── .prettierrc.json               # Prettier formatting configuration
 ├── render.yaml                    # Render backend deployment specification
 ├── .github/workflows/ci.yml       # GitHub Actions CI pipeline
 ├── client/                        # React + Vite frontend application
@@ -186,10 +187,10 @@ NoteGenie/
 | File / Directory | Purpose |
 | --- | --- |
 | `README.md` | Primary technical manual and reference guide. |
-| `AUDIT.md` | Codebase audit notes and verification checklist. |
 | `package.json` | Top-level scripts for installing, running, seeding, and linting both apps. |
 | `dev.mjs` | Spawns client & server concurrently, detects busy ports, and logs verified active URLs. |
-| `.env.example` | Complete reference list of environment keys with default placeholders. |
+| `.gitignore` | Excludes `.env*`, build outputs, logs, and local scratch/audit artifacts. |
+| `.env.example` | Complete reference list of environment keys with default placeholders (`MONGO_URI` targets `noteGenie`). |
 | `render.yaml` | Infrastructure configuration for deploying backend services to Render. |
 | `.github/workflows/ci.yml` | Automated lint, test, and build workflow. |
 
@@ -503,7 +504,7 @@ node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 ```
 
 #### 4. Seed database with initial catalog & accounts
-Purges all old seeded collections (users, universities, programs, courses, resources, combos, orders, documents, quizzes, and chat messages) and populates a clean catalog with seeded accounts configured in `server/.env` / `.env` (`ADMIN_EMAIL` / `ADMIN_PASSWORD` and `USER_EMAIL` / `USER_PASSWORD` — see `.env.example`, e.g. `admin@shop.com` / `Admin@123` and `user@shop.com` / `User@123`):
+Purges old seeded catalog collections (`universities`, `programs`, `courses`, `resources`, `combos`, etc.) and populates a clean academic catalog plus the sole seeded admin account (`zaidm1323@gmail.com`) and sample accounts defined exclusively in `server/src/scripts/seedData.js`:
 
 ```bash
 npm run seed
@@ -563,7 +564,7 @@ The terminal will display the verified active URLs:
 | `CLIENT_PORT` | No | `5173` | Client port hint used during dev orchestration. |
 | `NODE_ENV` | No | `development` | Set to `production` for strict validation, security headers, and caching. |
 | `CLIENT_URL` | No | `http://localhost:5173` | Comma-separated list of allowed frontend origins for CORS and links. |
-| `MONGO_URI` | **Yes** | — | MongoDB Atlas connection string. Server will fail fast on startup if missing. |
+| `MONGO_URI` | **Yes** | — | MongoDB Atlas connection string targeting the `noteGenie` database. Server will fail fast on startup if missing. |
 | `JWT_SECRET` | **Yes** | — | Secret key for signing user JWT tokens (minimum 32 characters). |
 | `JWT_EXPIRES_IN` | No | `7d` | Lifetime of issued authentication tokens. |
 

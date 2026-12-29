@@ -16,6 +16,7 @@ server/uploads/
 
 # Local test scripts (never commit)
 test.js
+AUDIT.md
 
 # Logs
 *.log

@@ -8,6 +8,7 @@ import { fileURLToPath } from "url";
 
 // .env project root me rehti hai. Yahan se (server/src/config/) root teen level upar hai.
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
+dotenv.config({ path: path.resolve(__dirname, "../../.env") });
 dotenv.config({ path: path.resolve(__dirname, "../../../.env") });
 
 const isProduction = process.env.NODE_ENV === "production";

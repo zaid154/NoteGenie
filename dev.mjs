@@ -11,28 +11,30 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const root = __dirname;
 const isWin = process.platform === "win32";
 
-// Simple .env parser — no extra dependencies.
+// Simple .env parser — checks root .env then server/.env.
 function loadEnvFile() {
   const env = {};
-  try {
-    const text = readFileSync(resolve(root, ".env"), "utf8");
-    for (const line of text.split("\n")) {
-      const trimmed = line.trim();
-      if (!trimmed || trimmed.startsWith("#")) continue;
-      const eq = trimmed.indexOf("=");
-      if (eq === -1) continue;
-      const key = trimmed.slice(0, eq).trim();
-      let val = trimmed.slice(eq + 1).trim();
-      if (
-        (val.startsWith('"') && val.endsWith('"')) ||
-        (val.startsWith("'") && val.endsWith("'"))
-      ) {
-        val = val.slice(1, -1);
+  for (const envPath of [resolve(root, ".env"), resolve(root, "server/.env")]) {
+    try {
+      const text = readFileSync(envPath, "utf8");
+      for (const line of text.split("\n")) {
+        const trimmed = line.trim();
+        if (!trimmed || trimmed.startsWith("#")) continue;
+        const eq = trimmed.indexOf("=");
+        if (eq === -1) continue;
+        const key = trimmed.slice(0, eq).trim();
+        let val = trimmed.slice(eq + 1).trim();
+        if (
+          (val.startsWith('"') && val.endsWith('"')) ||
+          (val.startsWith("'") && val.endsWith("'"))
+        ) {
+          val = val.slice(1, -1);
+        }
+        if (!(key in env)) env[key] = val;
       }
-      env[key] = val;
+    } catch {
+      // .env missing — check next candidate or defaults apply.
     }
-  } catch {
-    // .env missing — defaults will apply.
   }
   return env;
 }

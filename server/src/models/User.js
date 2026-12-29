@@ -101,4 +101,13 @@ userSchema.methods.toSafeObject = function () {
   };
 };
 
+userSchema.set("toJSON", {
+  transform(_doc, ret) {
+    delete ret.passwordHash;
+    delete ret.emailVerifyToken;
+    delete ret.passwordResetToken;
+    return ret;
+  },
+});
+
 export const User = mongoose.model("User", userSchema);

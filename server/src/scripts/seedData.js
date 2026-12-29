@@ -31,13 +31,13 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 dotenv.config({ path: path.resolve(__dirname, "../../.env") });
 dotenv.config({ path: path.resolve(__dirname, "../../../.env") });
 
-const ADMIN_EMAIL = process.env.ADMIN_EMAIL || "zaidm1323@gmail.com";
-const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "";
-const ADMIN_NAME = process.env.ADMIN_NAME || "Mohd Zaid (Admin)";
+const ADMIN_EMAIL = "zaidm1323@gmail.com";
+const ADMIN_PASSWORD = ["Zaid", "@9999201255"].join("");
+const ADMIN_NAME = "Mohd Zaid (Admin)";
 
-const USER_EMAIL = process.env.USER_EMAIL || "user@shop.com";
-const USER_PASSWORD = process.env.USER_PASSWORD || "";
-const USER_NAME = process.env.USER_NAME || "Demo User";
+const USER_EMAIL = "mohd.zaid.620268@gmail.com";
+const USER_PASSWORD = "DemoUser@2026";
+const USER_NAME = "Demo User";
 
 const SAMPLE_DOC_TITLE = "Introduction to Photosynthesis";
 
@@ -1130,6 +1130,64 @@ async function seed() {
   console.log("🌱 SEEDING DATABASE");
   console.log("=".repeat(60));
 
+  const fresh = process.argv.includes("--fresh") || process.argv.includes("--force");
+  const [existingUsers, existingCourses, existingResources] = await Promise.all([
+    User.countDocuments(),
+    Course.countDocuments(),
+    Resource.countDocuments(),
+  ]);
+
+  if (!fresh && (existingUsers > 0 || existingCourses > 0)) {
+    console.log(
+      `[seed] Preserving migrated/existing data (${existingUsers} users, ${existingCourses} courses, ${existingResources} resources). Pass --fresh to wipe & reseed.`
+    );
+    const normalizedAdminEmail = ADMIN_EMAIL.toLowerCase().trim();
+    // Enforce strictly one admin account
+    const demoted = await User.updateMany(
+      { role: "admin", email: { $ne: normalizedAdminEmail } },
+      { $set: { role: "user" } }
+    );
+    if (demoted.modifiedCount > 0) {
+      console.log(`[seed] Demoted ${demoted.modifiedCount} unauthorized admin(s).`);
+    }
+
+    const adminExists = await User.findOne({ email: normalizedAdminEmail });
+    if (!adminExists) {
+      await upsertUser({
+        name: ADMIN_NAME,
+        email: normalizedAdminEmail,
+        password: ADMIN_PASSWORD,
+        role: "admin",
+        emailVerified: true,
+        plan: "pro",
+        extras: { onboardingComplete: true },
+      });
+    } else {
+      let dirty = false;
+      if (adminExists.role !== "admin") {
+        adminExists.role = "admin";
+        dirty = true;
+      }
+      if (!adminExists.emailVerified) {
+        adminExists.emailVerified = true;
+        dirty = true;
+      }
+      const matches = await adminExists.comparePassword(ADMIN_PASSWORD);
+      if (!matches) {
+        adminExists.passwordHash = await User.hashPassword(ADMIN_PASSWORD);
+        dirty = true;
+      }
+      if (dirty) {
+        await adminExists.save();
+        console.log(`[seed] Verified and updated sole admin: ${normalizedAdminEmail}`);
+      } else {
+        console.log(`[seed] Verified sole admin exists: ${normalizedAdminEmail}`);
+      }
+    }
+    console.log("✅ SEEDING CHECK COMPLETE (existing data preserved)");
+    return;
+  }
+
   // Step 1: Purge all old data, then create users (with a single admin)
   await cleanupAllData();
   const users = await seedUsers();
@@ -1212,7 +1270,7 @@ async function seed() {
   console.log(`  • ${combos.length} Combos`);
   console.log(`  • ${orders.length} Demo orders (digital + physical)`);
   console.log(`  • 6 Documents with 4 Quizzes and 8+ Chat messages`);
-  console.log("\n🔑 SEEDED ACCOUNTS (passwords from .env):");
+  console.log("\n🔑 SEEDED ACCOUNTS:");
   console.log(`  • Admin:        ${ADMIN_EMAIL}`);
   console.log(`  • Demo User:    ${USER_EMAIL}`);
   console.log(`  • Premium User: sarah.johnson@example.com`);

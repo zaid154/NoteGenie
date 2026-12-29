@@ -172,6 +172,12 @@ export const verifyEmail = asyncHandler(async (req, res) => {
 
   if (pending.otpHash !== hashOtp(otp)) {
     pending.attempts += 1;
+    if (pending.attempts >= MAX_OTP_ATTEMPTS) {
+      await PendingSignup.deleteOne({ _id: pending._id });
+      return res
+        .status(429)
+        .json({ message: "Too many incorrect attempts. Please register again." });
+    }
     await pending.save();
     const left = Math.max(0, MAX_OTP_ATTEMPTS - pending.attempts);
     return res.status(400).json({
